@@ -17,7 +17,7 @@ const EMPTY_PDF =
   'Este PDF no tiene texto (parece escaneado). El soporte para fotos llega más adelante.'
 const UNSUPPORTED = 'Por ahora solo se pueden abrir archivos PDF, TXT o MD.'
 
-function readFile<T extends string | ArrayBuffer>(file: Blob, mode: 'text' | 'buffer'): Promise<T> {
+export function readFile<T extends string | ArrayBuffer>(file: Blob, mode: 'text' | 'buffer'): Promise<T> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => resolve(reader.result as T)

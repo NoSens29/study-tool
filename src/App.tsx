@@ -1,13 +1,15 @@
 import type { Repo } from './storage/repo'
+import { Articles } from './ui/Articles'
 import { AppProvider, useApp } from './ui/AppContext'
+import { Calendar } from './ui/Calendar'
 import { GuidedReader } from './ui/GuidedReader'
 import { Home } from './ui/Home'
 import { LoadText } from './ui/LoadText'
+import { SettingsScreen } from './ui/SettingsScreen'
 import { SpeedReader } from './ui/SpeedReader'
-import { t } from './ui/strings'
 
 function Router() {
-  const { screen, go } = useApp()
+  const { screen } = useApp()
   switch (screen.name) {
     case 'home':
       return <Home />
@@ -17,16 +19,12 @@ function Router() {
       return <SpeedReader docId={screen.docId} />
     case 'guided':
       return <GuidedReader docId={screen.docId} />
-    default:
-      // Replaced by the real screens in later tasks.
-      return (
-        <main className="screen">
-          <button type="button" className="back" onClick={() => go({ name: 'home' })}>
-            ← {t.back}
-          </button>
-          <p>{t.comingSoon}</p>
-        </main>
-      )
+    case 'calendar':
+      return <Calendar />
+    case 'articles':
+      return <Articles />
+    case 'settings':
+      return <SettingsScreen />
   }
 }
 

@@ -111,3 +111,32 @@ button, textarea { font: inherit; color: inherit; }
 .word { padding: 2px 3px; border-radius: 5px; cursor: pointer; }
 .word[aria-current='true'] { background: var(--highlight); color: #000; }
 .sticky-controls { position: sticky; bottom: 0; padding: 10px 0; background: var(--bg); }
+
+.level-header { display: flex; align-items: center; gap: 10px; }
+.level-line { flex: 1; font-weight: 600; font-size: 1.1rem; }
+.level-helper { border: 1px solid var(--border); border-radius: 12px; background: var(--card); padding: 12px; }
+.level-helper ul { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.level-helper li { display: flex; justify-content: space-between; padding: 4px 8px; border-radius: 8px; }
+.level-helper li[aria-current='true'] { background: var(--bg); outline: 2px solid var(--accent); }
+.level-helper p { margin: 0; color: var(--muted); }
+
+.month-nav { display: flex; align-items: center; justify-content: space-between; }
+.month-nav h2 { margin: 0; text-transform: capitalize; }
+.month-grid { display: flex; flex-direction: column; gap: 4px; }
+.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.weekday { text-align: center; font-size: .8rem; color: var(--muted); }
+.day { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 8px; font-size: .9rem; }
+.day.empty { visibility: hidden; }
+.day.studied { background: #2a9d5c; color: #fff; font-weight: 600; }
+.day.today { outline: 2px dashed var(--accent); outline-offset: -2px; }
+
+.records { display: flex; gap: 8px; margin-top: 8px; }
+.record { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); text-align: center; font-size: .8rem; }
+.record strong { font-size: 1.05rem; }
+
+.article-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+a.card { text-decoration: none; color: inherit; }
+
+.settings-section { display: flex; flex-direction: column; gap: 10px; }
+.field { display: flex; flex-direction: column; gap: 2px; }
+.field input { padding: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); color: inherit; font: inherit; }
