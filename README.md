@@ -1,32 +1,32 @@
-# React + TypeScript + Vite
+# Estudio TDA
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+App web (PWA) para practicar lectura y memoria con tus propios apuntes (PDF, TXT, MD):
+Lector rápido, Lectura guiada con voz, pomodoro con combo, racha y calendario.
+Todo se guarda en el navegador; no hay servidor.
 
-Currently, two official plugins are available:
+El diseño está en `docs/design.md`.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Comandos
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev -- --host   # desarrollo (--host para abrirla desde el celular en la misma Wi-Fi)
+npm test                # tests
+npm run build           # compila a dist/
+npm run preview -- --host   # sirve dist/ (aquí funciona el service worker / instalación)
+node scripts/make-icons.mjs # regenera los íconos de public/
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Instalar en el celular
+
+1. `npm run build && npm run preview -- --host` y abrí la URL de red desde el celular.
+2. iPhone (Safari): Compartir → "Agregar a pantalla de inicio". Android (Chrome): menú → "Instalar app".
+
+> Los service workers solo se activan en `https://` o `localhost`. Desde el celular por la IP de la red
+> local la app funciona, pero la instalación y el modo sin conexión requieren servirla por HTTPS
+> (por ejemplo, publicando `dist/` en un hosting estático).
+
+## Pasar el progreso entre dispositivos
+
+Ajustes → **Exportar progreso** en un dispositivo e **Importar progreso** en el otro.
+El archivo contiene solo estadísticas y sesiones, no tus textos.
