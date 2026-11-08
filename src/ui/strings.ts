@@ -38,6 +38,15 @@ export const t = {
     missing: 'No encontré ese texto.',
     onBreak: 'Descanso: la lectura está en pausa.',
   },
+  guided: {
+    boldGroup: 'Estilo de negrita',
+    keywords: 'Palabras clave',
+    bionic: 'Biónica',
+    off: 'Sin negrita',
+    voice: 'Voz',
+    voiceRate: 'Velocidad de la voz',
+    noVoices: 'Tu navegador no tiene voces disponibles. Probá con Chrome o Safari.',
+  },
   pomodoro: {
     study: 'Bloque de estudio',
     break: 'Descanso',

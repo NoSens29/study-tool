@@ -4,37 +4,24 @@ import { faster, initSpeed, pause, play, repeatPhrase, slower, tick } from '../r
 import { tokenize } from '../text/tokenize'
 import { useApp } from './AppContext'
 import { EndSession, type EndData } from './EndSession'
+import { MissingDoc } from './MissingDoc'
 import { PomodoroBar } from './PomodoroBar'
 import { t } from './strings'
+import { useDocument } from './useDocument'
 import { usePomodoro } from './usePomodoro'
+import { usePositionSaver } from './usePositionSaver'
 
-const SAVE_EVERY_WORDS = 10
 const TICK_MS = 50
 
 export function SpeedReader({ docId }: { docId: string }) {
-  const { repo, go } = useApp()
-  const [doc, setDoc] = useState<DocumentRecord | null | undefined>(undefined)
-
-  useEffect(() => {
-    void repo.getDocument(docId).then((d) => setDoc(d ?? null))
-  }, [repo, docId])
-
+  const doc = useDocument(docId)
   if (doc === undefined) return null
-  if (doc === null) {
-    return (
-      <main className="screen">
-        <button type="button" className="back" onClick={() => go({ name: 'home' })}>
-          ← {t.back}
-        </button>
-        <p>{t.reader.missing}</p>
-      </main>
-    )
-  }
+  if (doc === null) return <MissingDoc />
   return <Reader doc={doc} />
 }
 
 function Reader({ doc }: { doc: DocumentRecord }) {
-  const { repo, go, summary, settings, refresh } = useApp()
+  const { go, summary, settings, refresh } = useApp()
   const tokens = useMemo(() => tokenize(doc.text, doc.emphasized), [doc])
   const startIndex = doc.position < tokens.length - 1 ? doc.position : 0
   const startWpm = useRef(summary.currentSpeedWpm)
@@ -79,16 +66,7 @@ function Reader({ doc }: { doc: DocumentRecord }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [speed.finished])
 
-  // Remember where the reader is: every few words, before leaving, and when the screen closes.
-  const latest = useRef({ index: speed.index, finished: speed.finished })
-  latest.current = { index: speed.index, finished: speed.finished }
-  const savePosition = () =>
-    repo.saveDocument({ ...doc, position: latest.current.finished ? 0 : latest.current.index })
-  useEffect(() => {
-    if (speed.index > 0 && speed.index % SAVE_EVERY_WORDS === 0) void savePosition()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [speed.index])
-  useEffect(() => () => void savePosition(), []) // eslint-disable-line react-hooks/exhaustive-deps
+  const savePosition = usePositionSaver(doc, speed.index, speed.finished)
 
   const word = tokens[speed.index]?.text ?? ''
   return (

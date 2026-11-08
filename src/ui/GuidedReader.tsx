@@ -1,0 +1,237 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { BoldMode, DocumentRecord, Settings } from '../domain/types'
+import { findKeywords } from '../text/keywords'
+import { normalizeWord, tokenize } from '../text/tokenize'
+import { createNarrator, type Narrator } from '../tts/narrator'
+import { loadVoices, pickVoice } from '../tts/voices'
+import { useApp } from './AppContext'
+import { EndSession, type EndData } from './EndSession'
+import { MissingDoc } from './MissingDoc'
+import { PomodoroBar } from './PomodoroBar'
+import { t } from './strings'
+import { useDocument } from './useDocument'
+import { usePomodoro } from './usePomodoro'
+import { usePositionSaver } from './usePositionSaver'
+import { VoiceControls } from './VoiceControls'
+import { Word } from './Word'
+
+const BOLD_MODES: Array<[BoldMode, string]> = [
+  ['keywords', t.guided.keywords],
+  ['bionic', t.guided.bionic],
+  ['off', t.guided.off],
+]
+
+export function GuidedReader({ docId }: { docId: string }) {
+  const doc = useDocument(docId)
+  if (doc === undefined) return null
+  if (doc === null) return <MissingDoc />
+  return <Reader doc={doc} />
+}
+
+function Reader({ doc }: { doc: DocumentRecord }) {
+  const { repo, go, settings, refresh } = useApp()
+  const tokens = useMemo(() => tokenize(doc.text, doc.emphasized), [doc])
+  const keywords = useMemo(() => findKeywords(tokens), [tokens])
+  const startedAt = useRef(new Date())
+
+  const synth = 'speechSynthesis' in window ? window.speechSynthesis : undefined
+  const [voices, setVoices] = useState<SpeechSynthesisVoice[] | null>(null)
+  useEffect(() => {
+    if (!synth) {
+      setVoices([])
+      return
+    }
+    let alive = true
+    void loadVoices(synth).then((v) => alive && setVoices(v))
+    return () => {
+      alive = false
+    }
+  }, [synth])
+  const voice = voices ? pickVoice(voices, settings.voiceURI) : null
+
+  const [current, setCurrent] = useState(doc.position < tokens.length ? doc.position : 0)
+  const currentRef = useRef(current)
+  const [playing, setPlaying] = useState(false)
+  const [reachedEnd, setReachedEnd] = useState(false)
+  const [ending, setEnding] = useState<{ data: EndData; canCancel: boolean } | null>(null)
+  const pomo = usePomodoro(settings)
+  const narrator = useRef<Narrator | null>(null)
+  const text = useRef<HTMLParagraphElement>(null)
+
+  const hasVoice = voice !== null
+  const voiceRef = useRef(voice)
+  voiceRef.current = voice
+  useEffect(() => {
+    if (!synth || !voiceRef.current) return
+    const n = createNarrator({
+      synth,
+      tokens,
+      voice: voiceRef.current,
+      rate: settings.voiceRate,
+      onWord: (i) => {
+        currentRef.current = i
+        setCurrent(i)
+      },
+      onEnd: () => {
+        setPlaying(false)
+        setReachedEnd(true)
+      },
+    })
+    narrator.current = n
+    return () => {
+      n.stop()
+      narrator.current = null
+    }
+    // The narrator is rebuilt only when the text or the availability of voices changes;
+    // voice and rate changes are applied to it below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [synth, tokens, hasVoice])
+  useEffect(() => {
+    if (voice) narrator.current?.setVoice(voice)
+  }, [voice])
+  useEffect(() => {
+    narrator.current?.setRate(settings.voiceRate)
+  }, [settings.voiceRate])
+
+  // The voice stops during breaks, the break/combo choice, and the end question.
+  const blocked = pomo.state.phase !== 'study' || ending !== null
+  useEffect(() => {
+    if (blocked) {
+      narrator.current?.pause()
+      setPlaying(false)
+    }
+  }, [blocked])
+
+  useEffect(() => {
+    text.current?.querySelector('[aria-current="true"]')?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+  }, [current])
+
+  const savePosition = usePositionSaver(doc, current, reachedEnd)
+
+  function beginEnding(canCancel: boolean, reached: boolean) {
+    narrator.current?.pause()
+    setPlaying(false)
+    setEnding({
+      canCancel,
+      data: {
+        tool: 'guided',
+        documentId: doc.id,
+        startedAt: startedAt.current,
+        startWpm: null,
+        endWpm: null,
+        blocksCompleted: pomo.state.blocksCompleted,
+        maxCombo: pomo.state.maxCombo,
+        reachedEnd: reached,
+      },
+    })
+  }
+  useEffect(() => {
+    if (reachedEnd && !ending) beginEnding(false, true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reachedEnd])
+
+  function togglePlay() {
+    if (playing) {
+      narrator.current?.pause()
+      setPlaying(false)
+    } else if (narrator.current) {
+      narrator.current.play(currentRef.current)
+      setPlaying(true)
+    }
+  }
+
+  const onTap = useCallback(
+    (index: number) => {
+      if (playing) {
+        narrator.current?.jumpTo(index)
+      } else {
+        currentRef.current = index
+        setCurrent(index)
+      }
+    },
+    [playing],
+  )
+
+  async function saveSetting(patch: Partial<Settings>) {
+    await repo.saveSettings({ ...(await repo.getSettings()), ...patch })
+    await refresh()
+  }
+
+  return (
+    <main className="screen guided">
+      <header className="screen-header">
+        <button type="button" className="back" onClick={() => go({ name: 'home' })}>
+          ← {t.back}
+        </button>
+        <h1>{doc.name}</h1>
+      </header>
+
+      <PomodoroBar pomo={pomo} />
+
+      <div role="group" aria-label={t.guided.boldGroup} className="segmented">
+        {BOLD_MODES.map(([mode, label]) => (
+          <button
+            key={mode}
+            type="button"
+            className="btn"
+            aria-pressed={settings.boldMode === mode}
+            onClick={() => void saveSetting({ boldMode: mode })}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {voices !== null && voices.length === 0 ? (
+        <p role="alert" className="error">
+          {t.guided.noVoices}
+        </p>
+      ) : (
+        voices && (
+          <VoiceControls
+            voices={voices}
+            voice={voice}
+            rate={settings.voiceRate}
+            onVoice={(v) => void saveSetting({ voiceURI: v.voiceURI })}
+            onRate={(r) => void saveSetting({ voiceRate: r })}
+          />
+        )
+      )}
+
+      <p className="guided-text" ref={text}>
+        {tokens.map((token) => (
+          <span key={token.index}>
+            <Word
+              token={token}
+              mode={settings.boldMode}
+              isKey={keywords.has(normalizeWord(token.text))}
+              current={token.index === current}
+              onTap={onTap}
+            />{' '}
+          </span>
+        ))}
+      </p>
+
+      <div className="reader-controls sticky-controls">
+        <button type="button" className="btn btn-primary" disabled={blocked || !hasVoice} onClick={togglePlay}>
+          {playing ? t.reader.pause : t.reader.play}
+        </button>
+        <button type="button" className="btn" disabled={ending !== null} onClick={() => beginEnding(true, false)}>
+          {t.reader.finish}
+        </button>
+      </div>
+
+      {ending && (
+        <EndSession
+          data={ending.data}
+          onCancel={ending.canCancel ? () => setEnding(null) : undefined}
+          onDone={async () => {
+            await savePosition()
+            await refresh()
+            go({ name: 'home' })
+          }}
+        />
+      )}
+    </main>
+  )
+}

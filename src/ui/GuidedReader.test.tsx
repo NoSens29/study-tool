@@ -1,0 +1,166 @@
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { DEFAULT_STATS } from '../domain/types'
+import { FakeSynth, FakeUtterance, fakeVoice } from '../test/fakeSpeech'
+import { freshRepo, renderWithApp } from '../test/renderApp'
+import { GuidedReader } from './GuidedReader'
+
+const TEXT = 'Hola mundo. Otra frase. El sistema procesa datos. El sistema almacena datos.'
+const esAR = fakeVoice('Paulina', 'es-AR')
+const en = fakeVoice('Alex', 'en-US')
+
+beforeEach(() => vi.stubGlobal('SpeechSynthesisUtterance', FakeUtterance))
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
+
+async function setup(opts: { voices?: SpeechSynthesisVoice[]; position?: number } = {}) {
+  const synth = new FakeSynth()
+  synth.voices = opts.voices ?? [esAR]
+  vi.stubGlobal('speechSynthesis', synth)
+  const repo = freshRepo()
+  await repo.saveDocument({
+    id: 'd1', userId: 'local', name: 'apunte.txt', kind: 'txt', text: TEXT, emphasized: [],
+    position: opts.position ?? 0, addedAt: '2026-01-01T00:00:00.000Z', lastOpenedAt: '2026-01-01T00:00:00.000Z',
+  })
+  renderWithApp(<GuidedReader docId="d1" />, repo, { name: 'guided', docId: 'd1' })
+  return { repo, synth }
+}
+const ready = () => screen.findByRole('button', { name: 'Reproducir' })
+const probe = () => screen.getByTestId('screen')
+
+describe('GuidedReader bold modes', () => {
+  it('bolds repeated key words by default and switches to bionic, saving the choice', async () => {
+    const { repo } = await setup()
+    await ready()
+    expect(screen.getAllByText('sistema', { selector: 'b' })).toHaveLength(2)
+    expect(screen.queryByText('Hola', { selector: 'b' })).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Biónica' }))
+    expect(screen.getAllByText('sist', { selector: 'b' })).toHaveLength(2)
+    expect(screen.getByRole('button', { name: 'Biónica' })).toHaveAttribute('aria-pressed', 'true')
+    await waitFor(async () => expect((await repo.getSettings()).boldMode).toBe('bionic'))
+  })
+
+  it('shows no bold at all in "Sin negrita"', async () => {
+    await setup()
+    await ready()
+    await userEvent.click(screen.getByRole('button', { name: 'Sin negrita' }))
+    expect(document.querySelectorAll('.guided-text b')).toHaveLength(0)
+  })
+})
+
+describe('GuidedReader voice', () => {
+  it('speaks sentence by sentence and moves the yellow highlight with the voice', async () => {
+    const { synth } = await setup()
+    await userEvent.click(await ready())
+    expect(synth.current?.text).toBe('Hola mundo.')
+    expect(screen.getByText('Hola')).toHaveAttribute('aria-current', 'true')
+    act(() => {
+      synth.start()
+      synth.boundary(5)
+    })
+    expect(screen.getByText('mundo.')).toHaveAttribute('aria-current', 'true')
+    expect(screen.getByText('Hola')).not.toHaveAttribute('aria-current')
+  })
+
+  it('pauses the voice', async () => {
+    const { synth } = await setup()
+    await userEvent.click(await ready())
+    const before = synth.cancelCount
+    await userEvent.click(screen.getByRole('button', { name: 'Pausar' }))
+    expect(synth.cancelCount).toBeGreaterThan(before)
+    expect(screen.getByRole('button', { name: 'Reproducir' })).toBeInTheDocument()
+  })
+
+  it('tapping a word while paused sets where reading starts', async () => {
+    const { synth } = await setup()
+    await ready()
+    await userEvent.click(screen.getByText('Otra'))
+    expect(synth.spoken).toHaveLength(0)
+    await userEvent.click(screen.getByRole('button', { name: 'Reproducir' }))
+    expect(synth.current?.text).toBe('Otra frase.')
+  })
+
+  it('tapping a word while playing jumps there', async () => {
+    const { synth } = await setup()
+    await userEvent.click(await ready())
+    await userEvent.click(screen.getByText('frase.'))
+    expect(synth.current?.text).toBe('frase.')
+  })
+
+  it('starts from the saved position', async () => {
+    const { synth } = await setup({ position: 2 })
+    await userEvent.click(await ready())
+    expect(synth.current?.text).toBe('Otra frase.')
+  })
+
+  it('lists Spanish voices first and saves the chosen voice and speed', async () => {
+    const { repo, synth } = await setup({ voices: [en, esAR] })
+    await ready()
+    const select = screen.getByRole('combobox', { name: 'Voz' })
+    expect([...select.querySelectorAll('option')].map((o) => o.textContent)).toEqual(['Paulina (es-AR)', 'Alex (en-US)'])
+
+    await userEvent.selectOptions(select, 'Alex')
+    await waitFor(async () => expect((await repo.getSettings()).voiceURI).toBe('Alex'))
+
+    await userEvent.click(screen.getByRole('button', { name: 'Reproducir' }))
+    fireEvent.change(screen.getByRole('slider', { name: 'Velocidad de la voz' }), { target: { value: '1.5' } })
+    await waitFor(async () => expect((await repo.getSettings()).voiceRate).toBe(1.5))
+    await waitFor(() => expect(synth.current?.rate).toBe(1.5))
+  })
+
+  it('says so and disables play when the device has no voices', async () => {
+    await setup({ voices: [] })
+    expect(
+      await screen.findByText('Tu navegador no tiene voces disponibles. Probá con Chrome o Safari.', {}, { timeout: 3000 }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Reproducir' })).toBeDisabled()
+  })
+})
+
+describe('GuidedReader session', () => {
+  it('saves a guided session on Finish without touching the wpm stats', async () => {
+    const { repo } = await setup()
+    await userEvent.click(await ready())
+    await userEvent.click(screen.getByRole('button', { name: 'Terminar' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Bien' }))
+    await waitFor(() => expect(probe()).toHaveTextContent('"name":"home"'))
+    const [session] = await repo.listSessions()
+    expect(session).toMatchObject({ tool: 'guided', startWpm: null, endWpm: null, memory: 'good', reachedEnd: false })
+    expect(await repo.getStats()).toEqual(DEFAULT_STATS('local'))
+  })
+
+  it('asks how much you remember when the voice finishes the text', async () => {
+    const { repo, synth } = await setup()
+    await userEvent.click(await ready())
+    for (let i = 0; i < 4; i++) act(() => synth.end())
+    expect(await screen.findByRole('dialog', { name: '¿Cuánto recordás?' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Seguir leyendo' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Regular' }))
+    await waitFor(() => expect(probe()).toHaveTextContent('"name":"home"'))
+    expect((await repo.listSessions())[0]).toMatchObject({ reachedEnd: true, memory: 'regular' })
+    expect((await repo.getDocument('d1'))!.position).toBe(0)
+  })
+
+  it('stops the voice when the pomodoro block ends', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] })
+    const { synth } = await setup()
+    await userEvent.setup({ delay: null }).click(await ready())
+    const before = synth.cancelCount
+    await act(async () => {
+      vi.advanceTimersByTime(20 * 60 * 1000)
+    })
+    expect(await screen.findByRole('button', { name: /Tomar descanso/ })).toBeInTheDocument()
+    expect(synth.cancelCount).toBeGreaterThan(before)
+    expect(screen.getByRole('button', { name: 'Reproducir' })).toBeDisabled()
+  })
+
+  it('says so when the text no longer exists', async () => {
+    vi.stubGlobal('speechSynthesis', new FakeSynth())
+    renderWithApp(<GuidedReader docId="nope" />)
+    expect(await screen.findByText('No encontré ese texto.')).toBeInTheDocument()
+  })
+})
