@@ -28,4 +28,28 @@ export const t = {
     recent: 'Seguir donde quedé',
     unexpected: 'No se pudo abrir el archivo.',
   },
+  reader: {
+    play: 'Reproducir',
+    pause: 'Pausar',
+    faster: '+ Velocidad',
+    slower: '− Velocidad',
+    repeat: '↺ Repetir frase',
+    finish: 'Terminar',
+    missing: 'No encontré ese texto.',
+    onBreak: 'Descanso: la lectura está en pausa.',
+  },
+  pomodoro: {
+    study: 'Bloque de estudio',
+    break: 'Descanso',
+    done: 'Bloque terminado',
+    takeBreak: '☕ Tomar descanso',
+    skip: '⏭ Saltar → combo',
+  },
+  end: {
+    title: '¿Cuánto recordás?',
+    good: 'Bien',
+    regular: 'Regular',
+    bad: 'Mal',
+    keepReading: 'Seguir leyendo',
+  },
 } as const

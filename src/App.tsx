@@ -2,6 +2,7 @@ import type { Repo } from './storage/repo'
 import { AppProvider, useApp } from './ui/AppContext'
 import { Home } from './ui/Home'
 import { LoadText } from './ui/LoadText'
+import { SpeedReader } from './ui/SpeedReader'
 import { t } from './ui/strings'
 
 function Router() {
@@ -11,6 +12,8 @@ function Router() {
       return <Home />
     case 'load':
       return <LoadText tool={screen.tool} />
+    case 'speed':
+      return <SpeedReader docId={screen.docId} />
     default:
       // Replaced by the real screens in later tasks.
       return (
