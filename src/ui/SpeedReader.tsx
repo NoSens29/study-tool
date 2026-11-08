@@ -34,7 +34,10 @@ function Reader({ doc }: { doc: DocumentRecord }) {
 
   // Reading clock.
   useEffect(() => {
-    const id = setInterval(() => setSpeed((s) => tick(s, tokens, Date.now())), TICK_MS)
+    const id = setInterval(() => {
+      const now = Date.now() // read at the tick, not when React gets around to rendering it
+      setSpeed((s) => tick(s, tokens, now))
+    }, TICK_MS)
     return () => clearInterval(id)
   }, [tokens])
 
@@ -42,6 +45,15 @@ function Reader({ doc }: { doc: DocumentRecord }) {
   useEffect(() => {
     if (blocked) setSpeed(pause)
   }, [blocked])
+
+  // A locked phone or a hidden tab pauses the reading; it never runs on unseen.
+  useEffect(() => {
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') setSpeed(pause)
+    }
+    document.addEventListener('visibilitychange', onHide)
+    return () => document.removeEventListener('visibilitychange', onHide)
+  }, [])
 
   function beginEnding(canCancel: boolean) {
     setSpeed(pause)
@@ -68,11 +80,14 @@ function Reader({ doc }: { doc: DocumentRecord }) {
 
   const savePosition = usePositionSaver(doc, speed.index, speed.finished)
 
+  // Leaving after a completed block still counts: ask the question instead of dropping the session.
+  const leave = () => (pomo.state.blocksCompleted >= 1 ? beginEnding(true) : go({ name: 'home' }))
+
   const word = tokens[speed.index]?.text ?? ''
   return (
     <main className="screen reader">
       <header className="screen-header">
-        <button type="button" className="back" onClick={() => go({ name: 'home' })}>
+        <button type="button" className="back" onClick={leave}>
           ← {t.back}
         </button>
         <h1>{doc.name}</h1>

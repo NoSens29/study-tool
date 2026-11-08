@@ -5,6 +5,11 @@ export const WPM = { default: 200, step: 25, min: 100, max: 1000 } as const
 
 const REPEAT_PENALTY = 0.9
 const SENTENCE_END_FACTOR = 2
+/**
+ * Longest gap a tick may catch up on. A bigger gap means the page was suspended
+ * (locked phone, background tab): resume from the same word instead of skipping text.
+ */
+const MAX_CATCHUP_MS = 2000
 
 export interface SpeedState {
   index: number
@@ -42,6 +47,7 @@ const endsSentence = (tokens: Token[], i: number) =>
 export function tick(s: SpeedState, tokens: Token[], now: number): SpeedState {
   if (!s.playing || s.finished) return s
   if (tokens.length === 0) return { ...s, playing: false, finished: true }
+  if (now - s.lastAdvanceAt > MAX_CATCHUP_MS) return { ...s, lastAdvanceAt: now }
   let { index, lastAdvanceAt } = s
   while (now - lastAdvanceAt >= wordDurationMs(tokens[index], s.wpm, endsSentence(tokens, index))) {
     lastAdvanceAt += wordDurationMs(tokens[index], s.wpm, endsSentence(tokens, index))

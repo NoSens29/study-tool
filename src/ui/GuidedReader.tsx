@@ -3,7 +3,7 @@ import type { BoldMode, DocumentRecord, Settings } from '../domain/types'
 import { findKeywords } from '../text/keywords'
 import { normalizeWord, tokenize } from '../text/tokenize'
 import { createNarrator, type Narrator } from '../tts/narrator'
-import { loadVoices, pickVoice } from '../tts/voices'
+import { pickVoice, watchVoices } from '../tts/voices'
 import { useApp } from './AppContext'
 import { EndSession, type EndData } from './EndSession'
 import { MissingDoc } from './MissingDoc'
@@ -20,6 +20,8 @@ const BOLD_MODES: Array<[BoldMode, string]> = [
   ['bionic', t.guided.bionic],
   ['off', t.guided.off],
 ]
+
+const NO_VOICES_WAIT_MS = 1500
 
 export function GuidedReader({ docId }: { docId: string }) {
   const doc = useDocument(docId)
@@ -41,10 +43,13 @@ function Reader({ doc }: { doc: DocumentRecord }) {
       setVoices([])
       return
     }
-    let alive = true
-    void loadVoices(synth).then((v) => alive && setVoices(v))
+    // Voices can show up at any time after page load, so keep listening for the whole visit;
+    // the "no voices" notice appears only if none arrived after a short wait.
+    const stop = watchVoices(synth, setVoices)
+    const timer = setTimeout(() => setVoices((v) => v ?? []), NO_VOICES_WAIT_MS)
     return () => {
-      alive = false
+      stop()
+      clearTimeout(timer)
     }
   }, [synth])
   const voice = voices ? pickVoice(voices, settings.voiceURI) : null
@@ -78,6 +83,7 @@ function Reader({ doc }: { doc: DocumentRecord }) {
         setPlaying(false)
         setReachedEnd(true)
       },
+      onStop: () => setPlaying(false),
     })
     narrator.current = n
     return () => {
@@ -132,6 +138,9 @@ function Reader({ doc }: { doc: DocumentRecord }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reachedEnd])
 
+  // Leaving after a completed block still counts: ask the question instead of dropping the session.
+  const leave = () => (pomo.state.blocksCompleted >= 1 ? beginEnding(true, false) : go({ name: 'home' }))
+
   function togglePlay() {
     if (playing) {
       narrator.current?.pause()
@@ -162,7 +171,7 @@ function Reader({ doc }: { doc: DocumentRecord }) {
   return (
     <main className="screen guided">
       <header className="screen-header">
-        <button type="button" className="back" onClick={() => go({ name: 'home' })}>
+        <button type="button" className="back" onClick={leave}>
           ← {t.back}
         </button>
         <h1>{doc.name}</h1>

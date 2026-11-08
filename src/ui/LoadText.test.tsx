@@ -66,7 +66,7 @@ describe('LoadText', () => {
     }
     await repo.saveDocument(old)
     renderLoader('speed', repo)
-    const item = await screen.findByRole('button', { name: /riesgos\.md/ })
+    const item = await screen.findByRole('button', { name: /^riesgos\.md/ })
     expect(item).toHaveTextContent('50%')
     await userEvent.click(item)
     await waitFor(() => expect(probe()).toHaveTextContent('{"name":"speed","docId":"d1"}'))
@@ -77,3 +77,39 @@ describe('LoadText', () => {
 function renderLoader(tool: 'speed' | 'guided', repo = freshRepo()) {
   return renderWithApp(<LoadText tool={tool} />, repo)
 }
+
+describe('LoadText duplicates and removal', () => {
+  const saved = (over: Partial<DocumentRecord> = {}): DocumentRecord => ({
+    id: 'd1', userId: 'local', name: 'a.txt', kind: 'txt', text: 'Hola mundo', emphasized: [], position: 1,
+    addedAt: '2026-01-01T00:00:00.000Z', lastOpenedAt: '2026-01-01T00:00:00.000Z', ...over,
+  })
+
+  it('reopens the saved document (and its position) when the same file is picked again', async () => {
+    const repo = freshRepo()
+    await repo.saveDocument(saved())
+    renderLoader('speed', repo)
+    await userEvent.upload(await screen.findByLabelText(/Abrir archivo/), new File(['Hola mundo'], 'a.txt'))
+    await waitFor(() => expect(probe()).toHaveTextContent('"docId":"d1"'))
+    expect(await repo.listDocuments()).toHaveLength(1)
+    expect((await repo.getDocument('d1'))!.position).toBe(1)
+  })
+
+  it('does not pile up copies of the same pasted text', async () => {
+    const repo = freshRepo()
+    await repo.saveDocument(saved({ name: 'Texto pegado', kind: 'paste', text: 'Texto de prueba.' }))
+    renderLoader('speed', repo)
+    await userEvent.type(await screen.findByLabelText('O pegá tu texto acá'), 'Texto de prueba.')
+    await userEvent.click(screen.getByRole('button', { name: 'Usar este texto' }))
+    await waitFor(() => expect(probe()).toHaveTextContent('"docId":"d1"'))
+    expect(await repo.listDocuments()).toHaveLength(1)
+  })
+
+  it('removes a document from the list and from storage', async () => {
+    const repo = freshRepo()
+    await repo.saveDocument(saved())
+    renderLoader('speed', repo)
+    await userEvent.click(await screen.findByRole('button', { name: 'Quitar a.txt' }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: /a\.txt/ })).not.toBeInTheDocument())
+    expect(await repo.listDocuments()).toEqual([])
+  })
+})

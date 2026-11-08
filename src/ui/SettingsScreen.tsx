@@ -28,14 +28,25 @@ export function SettingsScreen() {
   async function download() {
     const now = new Date()
     const snapshot = await exportProgress(repo, now)
-    const url = URL.createObjectURL(new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' }))
+    const file = new File([JSON.stringify(snapshot, null, 2)], snapshotFileName(now), { type: 'application/json' })
+
+    // Phones: blob downloads are unreliable (especially from a home-screen app), so use the share sheet.
+    if (navigator.maxTouchPoints > 0 && navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: t.settingsScreen.shareTitle })
+        return
+      } catch (e) {
+        if (e instanceof DOMException && e.name === 'AbortError') return // the user closed the sheet
+      }
+    }
+    const url = URL.createObjectURL(file)
     const link = document.createElement('a')
     link.href = url
-    link.download = snapshotFileName(now)
+    link.download = file.name
     document.body.appendChild(link)
     link.click()
     link.remove()
-    setTimeout(() => URL.revokeObjectURL(url), 0)
+    setTimeout(() => URL.revokeObjectURL(url), 10_000)
   }
 
   async function chooseBackup(file: File) {

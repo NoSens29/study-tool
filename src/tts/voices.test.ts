@@ -1,12 +1,11 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { FakeSynth, fakeVoice } from '../test/fakeSpeech'
-import { loadVoices, pickVoice } from './voices'
+import { pickVoice, watchVoices } from './voices'
 
 const en = fakeVoice('Alex', 'en-US')
 const esAR = fakeVoice('Paulina', 'es-AR')
 const esES = fakeVoice('Monica', 'es-ES')
 
-afterEach(() => vi.useRealTimers())
 
 describe('pickVoice', () => {
   it('prefers the stored voice', () => {
@@ -22,25 +21,30 @@ describe('pickVoice', () => {
   })
 })
 
-describe('loadVoices', () => {
-  it('resolves immediately when voices are already there', async () => {
+describe('watchVoices', () => {
+  it('reports voices that are already there', () => {
     const synth = new FakeSynth()
     synth.voices = [esAR]
-    expect(await loadVoices(synth.asSynth())).toEqual([esAR])
+    const got: SpeechSynthesisVoice[][] = []
+    watchVoices(synth.asSynth(), (v) => got.push(v))
+    expect(got).toEqual([[esAR]])
   })
 
-  it('picks up voices that arrive late through voiceschanged', async () => {
-    vi.useFakeTimers()
+  it('keeps listening, so voices that arrive long after page load are still reported', () => {
     const synth = new FakeSynth()
-    const pending = loadVoices(synth.asSynth(), 1500)
+    const got: SpeechSynthesisVoice[][] = []
+    watchVoices(synth.asSynth(), (v) => got.push(v))
+    expect(got).toEqual([])
     synth.fireVoicesChanged([esES])
-    expect(await pending).toEqual([esES])
+    expect(got).toEqual([[esES]])
   })
 
-  it('resolves [] after the timeout when none ever arrive', async () => {
-    vi.useFakeTimers()
-    const pending = loadVoices(new FakeSynth().asSynth(), 1500)
-    await vi.advanceTimersByTimeAsync(1500)
-    expect(await pending).toEqual([])
+  it('stops reporting after unsubscribe', () => {
+    const synth = new FakeSynth()
+    const got: SpeechSynthesisVoice[][] = []
+    const stop = watchVoices(synth.asSynth(), (v) => got.push(v))
+    stop()
+    synth.fireVoicesChanged([esES])
+    expect(got).toEqual([])
   })
 })

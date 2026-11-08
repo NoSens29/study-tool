@@ -140,3 +140,6 @@ a.card { text-decoration: none; color: inherit; }
 .settings-section { display: flex; flex-direction: column; gap: 10px; }
 .field { display: flex; flex-direction: column; gap: 2px; }
 .field input { padding: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); color: inherit; font: inherit; }
+
+.recent-row { display: flex; gap: 8px; align-items: stretch; }
+.recent-row .card { flex: 1; }

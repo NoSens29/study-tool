@@ -6,23 +6,16 @@ export function pickVoice(voices: SpeechSynthesisVoice[], preferredURI: string |
 }
 
 /**
- * Browsers often load voices after the page does. Resolves as soon as some are
- * available (including via 'voiceschanged'), or with [] after the timeout.
+ * Reports the device's voices whenever some are available, now and later:
+ * browsers often load them after the page does, sometimes seconds later.
+ * Returns a function that stops listening.
  */
-export function loadVoices(synth: SpeechSynthesis, timeoutMs = 1500): Promise<SpeechSynthesisVoice[]> {
-  return new Promise((resolve) => {
-    const initial = synth.getVoices()
-    if (initial.length > 0) return resolve(initial)
-    let timer: ReturnType<typeof setTimeout> | undefined
-    const finish = () => {
-      clearTimeout(timer)
-      synth.removeEventListener('voiceschanged', onChange)
-      resolve(synth.getVoices())
-    }
-    const onChange = () => {
-      if (synth.getVoices().length > 0) finish()
-    }
-    synth.addEventListener('voiceschanged', onChange)
-    timer = setTimeout(finish, timeoutMs)
-  })
+export function watchVoices(synth: SpeechSynthesis, onVoices: (voices: SpeechSynthesisVoice[]) => void): () => void {
+  const report = () => {
+    const voices = synth.getVoices()
+    if (voices.length > 0) onVoices(voices)
+  }
+  report()
+  synth.addEventListener('voiceschanged', report)
+  return () => synth.removeEventListener('voiceschanged', report)
 }

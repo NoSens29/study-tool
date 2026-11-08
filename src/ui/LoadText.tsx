@@ -24,6 +24,12 @@ export function LoadText({ tool }: { tool: Tool }) {
     setBusy(true)
     try {
       const loaded = await read()
+      // The same text again reopens the saved copy (and where you were) instead of piling up duplicates.
+      const existing = (await repo.listDocuments()).find((d) => d.name === loaded.name && d.text === loaded.text)
+      if (existing) {
+        await reopen(existing)
+        return
+      }
       const now = new Date().toISOString()
       const doc: DocumentRecord = {
         id: crypto.randomUUID(),
@@ -47,6 +53,11 @@ export function LoadText({ tool }: { tool: Tool }) {
   async function reopen(doc: DocumentRecord) {
     await repo.saveDocument({ ...doc, lastOpenedAt: new Date().toISOString() })
     open(doc.id)
+  }
+
+  async function remove(doc: DocumentRecord) {
+    await repo.deleteDocument(doc.id)
+    setRecent((list) => list.filter((d) => d.id !== doc.id))
   }
 
   return (
@@ -97,10 +108,13 @@ export function LoadText({ tool }: { tool: Tool }) {
           <h2>{t.load.recent}</h2>
           <ul className="recent">
             {recent.map((d) => (
-              <li key={d.id}>
+              <li key={d.id} className="recent-row">
                 <button type="button" className="card" onClick={() => void reopen(d)}>
                   <strong>{d.name}</strong>
                   <span>{Math.round((d.position / wordCount(d.text)) * 100)}%</span>
+                </button>
+                <button type="button" className="icon-btn" aria-label={t.load.remove(d.name)} onClick={() => void remove(d)}>
+                  ✕
                 </button>
               </li>
             ))}

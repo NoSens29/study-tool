@@ -138,3 +138,34 @@ describe('SpeedReader', () => {
     expect(await screen.findByText('No encontré ese texto.')).toBeInTheDocument()
   })
 })
+
+describe('SpeedReader leaving and interruptions', () => {
+  it('pauses by itself when the page is hidden (locked phone, other tab)', async () => {
+    await setup()
+    await user().click(screen.getByRole('button', { name: 'Reproducir' }))
+    expect(screen.getByRole('button', { name: 'Pausar' })).toBeInTheDocument()
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' })
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    delete (document as unknown as Record<string, unknown>).visibilityState
+    expect(screen.getByRole('button', { name: 'Reproducir' })).toBeInTheDocument()
+  })
+
+  it('"Volver" after a completed block still asks the question and saves the session', async () => {
+    const repo = await setup()
+    await advance(20 * 60 * 1000)
+    await user().click(await screen.findByRole('button', { name: /Volver/ }))
+    await user().click(await screen.findByRole('button', { name: 'Bien' }))
+    await waitFor(() => expect(probe()).toHaveTextContent('"name":"home"'))
+    const [session] = await repo.listSessions()
+    expect(session).toMatchObject({ blocksCompleted: 1, countsForStreak: true, memory: 'good', tool: 'speed' })
+  })
+
+  it('"Volver" before any block goes straight home and saves nothing', async () => {
+    const repo = await setup()
+    await user().click(screen.getByRole('button', { name: /Volver/ }))
+    await waitFor(() => expect(probe()).toHaveTextContent('"name":"home"'))
+    expect(await repo.listSessions()).toEqual([])
+  })
+})

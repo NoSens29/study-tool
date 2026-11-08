@@ -54,6 +54,9 @@ export class FakeSynth {
   end(u = this.current) {
     u?.onend?.({})
   }
+  error(u = this.current) {
+    u?.onerror?.({ error: 'synthesis-failed' })
+  }
   asSynth() {
     return this as unknown as SpeechSynthesis
   }

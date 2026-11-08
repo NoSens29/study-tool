@@ -98,3 +98,24 @@ describe('SettingsScreen import', () => {
     expect((await repo.listSessions()).map((s) => s.id)).toEqual(['mine'])
   })
 })
+
+describe('SettingsScreen export on phones', () => {
+  it('uses the share sheet (files) on touch devices that support it', async () => {
+    const shared: File[] = []
+    Object.defineProperty(navigator, 'maxTouchPoints', { configurable: true, value: 5 })
+    Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => true })
+    Object.defineProperty(navigator, 'share', {
+      configurable: true,
+      value: vi.fn(async (data: ShareData) => void shared.push(...(data.files ?? []))),
+    })
+    try {
+      renderWithApp(<SettingsScreen />)
+      await userEvent.click(await screen.findByRole('button', { name: 'Exportar progreso' }))
+      await waitFor(() => expect(shared).toHaveLength(1))
+      expect(shared[0].name).toBe(`progreso-adhd-study-${localDate(new Date())}.json`)
+      expect(parseSnapshot(await readBlob(shared[0])).app).toBe('adhd-study')
+    } finally {
+      for (const k of ['maxTouchPoints', 'canShare', 'share']) delete (navigator as unknown as Record<string, unknown>)[k]
+    }
+  })
+})

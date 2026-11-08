@@ -17,6 +17,8 @@ export interface NarratorOptions {
   rate: number
   onWord(index: number): void
   onEnd(): void
+  /** Speech failed for real (not because we cancelled it): the screen should stop showing "playing". */
+  onStop?(): void
   now?: () => number
   setTimer?: (fn: () => void, ms: number) => unknown
   clearTimer?: (id: unknown) => void
@@ -145,6 +147,7 @@ export function createNarrator(o: NarratorOptions): Narrator {
       if (mine !== generation) return
       clearTimers()
       playing = false
+      o.onStop?.()
     }
 
     emit(startIndex)

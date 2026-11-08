@@ -25,6 +25,7 @@ export const t = {
     pasteLabel: 'O pegá tu texto acá',
     pasteButton: 'Usar este texto',
     recent: 'Seguir donde quedé',
+    remove: (name: string) => `Quitar ${name}`,
     unexpected: 'No se pudo abrir el archivo.',
   },
   reader: {
@@ -82,6 +83,7 @@ export const t = {
     replace: 'Reemplazar',
     cancel: 'Cancelar',
     imported: 'Progreso importado.',
+    shareTitle: 'Progreso de Estudio TDA',
     exportHint: 'Guardá el archivo para llevar tu progreso a otro dispositivo.',
   },
   pomodoro: {

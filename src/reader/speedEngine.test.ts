@@ -43,8 +43,15 @@ describe('speed engine', () => {
 
   it('finishes at the last token', () => {
     let s = play(initSpeed(200), 0)
-    s = tick(s, toks, 100000)
+    for (let t = 500; t <= 20000; t += 500) s = tick(s, toks, t)
     expect(s).toMatchObject({ finished: true, playing: false, index: toks.length - 1 })
+  })
+
+  it('does not skip text after a long suspension (locked phone) and carries on from the resume time', () => {
+    const resumedAt = 30 * 60_000
+    const s = tick(play(initSpeed(200), 0), toks, resumedAt)
+    expect(s).toMatchObject({ index: 0, playing: true, finished: false })
+    expect(tick(s, toks, resumedAt + 300).index).toBe(1)
   })
 
   it('faster and slower step by 25 and clamp to 100..1000', () => {
@@ -62,7 +69,9 @@ describe('speed engine', () => {
   })
 
   it('repeatPhrase after the end lets the reader continue again', () => {
-    const done = tick(play(initSpeed(200), 0), toks, 100000)
+    let done = play(initSpeed(200), 0)
+    for (let t = 500; t <= 20000; t += 500) done = tick(done, toks, t)
+    expect(done.finished).toBe(true)
     expect(repeatPhrase(done, toks).finished).toBe(false)
   })
 

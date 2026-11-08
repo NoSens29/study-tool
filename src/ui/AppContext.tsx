@@ -50,6 +50,15 @@ export function AppProvider({
     setData({ summary: summarize(stats, sessions, localDate(new Date())), settings })
   }, [repo])
 
+  // Ask the browser not to evict the stored progress (Safari clears idle sites after ~7 days).
+  useEffect(() => {
+    try {
+      void Promise.resolve(navigator.storage?.persist?.()).catch(() => {})
+    } catch {
+      /* storage API unavailable: nothing to do */
+    }
+  }, [])
+
   useEffect(() => {
     void refresh()
     // Returning after midnight (or a long time away) must not show a stale streak.

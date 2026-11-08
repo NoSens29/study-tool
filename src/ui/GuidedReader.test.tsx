@@ -168,3 +168,35 @@ describe('GuidedReader session', () => {
     expect(await screen.findByText('No encontré ese texto.')).toBeInTheDocument()
   })
 })
+
+describe('GuidedReader leaving and failures', () => {
+  it('"Volver" after a completed block still asks the question and saves the session', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] })
+    const { repo } = await setup()
+    await ready()
+    await act(async () => {
+      vi.advanceTimersByTime(20 * 60 * 1000)
+    })
+    await userEvent.setup({ delay: null }).click(await screen.findByRole('button', { name: /Volver/ }))
+    await userEvent.setup({ delay: null }).click(await screen.findByRole('button', { name: 'Bien' }))
+    await waitFor(() => expect(probe()).toHaveTextContent('"name":"home"'))
+    expect((await repo.listSessions())[0]).toMatchObject({ tool: 'guided', blocksCompleted: 1, countsForStreak: true })
+  })
+
+  it('picks up voices that arrive after the "no voices" message was shown', async () => {
+    const { synth } = await setup({ voices: [] })
+    await screen.findByText('Tu navegador no tiene voces disponibles. Probá con Chrome o Safari.', {}, { timeout: 3000 })
+    act(() => synth.fireVoicesChanged([esAR]))
+    expect(await screen.findByRole('combobox', { name: 'Voz' })).toBeInTheDocument()
+    expect(screen.queryByText('Tu navegador no tiene voces disponibles. Probá con Chrome o Safari.')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Reproducir' })).toBeEnabled()
+  })
+
+  it('goes back to "Reproducir" when the speech engine fails instead of pretending to play', async () => {
+    const { synth } = await setup()
+    await userEvent.click(await ready())
+    expect(screen.getByRole('button', { name: 'Pausar' })).toBeInTheDocument()
+    act(() => synth.error())
+    expect(screen.getByRole('button', { name: 'Reproducir' })).toBeInTheDocument()
+  })
+})

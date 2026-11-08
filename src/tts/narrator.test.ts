@@ -9,6 +9,7 @@ function setup(text: string, rate = 1) {
   const synth = new FakeSynth()
   const words: number[] = []
   let ended = 0
+  let stopped = 0
   const tokens = tokenize(text)
   const narrator = createNarrator({
     synth: synth.asSynth(),
@@ -17,8 +18,9 @@ function setup(text: string, rate = 1) {
     rate,
     onWord: (i) => words.push(i),
     onEnd: () => ended++,
+    onStop: () => stopped++,
   })
-  return { synth, words, tokens, narrator, ended: () => ended }
+  return { synth, words, tokens, narrator, ended: () => ended, stopped: () => stopped }
 }
 
 beforeEach(() => {
@@ -122,6 +124,22 @@ describe('narrator', () => {
     synth.boundary(5)
     narrator.setRate(2)
     expect(synth.current).toMatchObject({ text: 'mundo.', rate: 2 })
+  })
+
+  it('reports a real speech failure so the screen can stop showing "playing"', () => {
+    const { synth, stopped, narrator } = setup('Hola mundo.')
+    narrator.play(0)
+    synth.error()
+    expect(stopped()).toBe(1)
+  })
+
+  it('does not report the error browsers raise when we cancel on purpose', () => {
+    const { synth, stopped, narrator } = setup('Hola mundo. Otra frase.')
+    narrator.play(0)
+    const old = synth.current
+    narrator.pause()
+    synth.error(old)
+    expect(stopped()).toBe(0)
   })
 
   it('does nothing for empty text', () => {
