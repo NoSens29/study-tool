@@ -53,6 +53,8 @@ function Reader({ doc }: { doc: DocumentRecord }) {
   const currentRef = useRef(current)
   const [playing, setPlaying] = useState(false)
   const [reachedEnd, setReachedEnd] = useState(false)
+  // Local copy so the bold style changes at once; saving it is asynchronous.
+  const [mode, setMode] = useState<BoldMode>(settings.boldMode)
   const [ending, setEnding] = useState<{ data: EndData; canCancel: boolean } | null>(null)
   const pomo = usePomodoro(settings)
   const narrator = useRef<Narrator | null>(null)
@@ -169,13 +171,16 @@ function Reader({ doc }: { doc: DocumentRecord }) {
       <PomodoroBar pomo={pomo} />
 
       <div role="group" aria-label={t.guided.boldGroup} className="segmented">
-        {BOLD_MODES.map(([mode, label]) => (
+        {BOLD_MODES.map(([m, label]) => (
           <button
-            key={mode}
+            key={m}
             type="button"
             className="btn"
-            aria-pressed={settings.boldMode === mode}
-            onClick={() => void saveSetting({ boldMode: mode })}
+            aria-pressed={mode === m}
+            onClick={() => {
+              setMode(m)
+              void saveSetting({ boldMode: m })
+            }}
           >
             {label}
           </button>
@@ -203,7 +208,7 @@ function Reader({ doc }: { doc: DocumentRecord }) {
           <span key={token.index}>
             <Word
               token={token}
-              mode={settings.boldMode}
+              mode={mode}
               isKey={keywords.has(normalizeWord(token.text))}
               current={token.index === current}
               onTap={onTap}

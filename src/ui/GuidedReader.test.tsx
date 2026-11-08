@@ -28,7 +28,11 @@ async function setup(opts: { voices?: SpeechSynthesisVoice[]; position?: number 
   renderWithApp(<GuidedReader docId="d1" />, repo, { name: 'guided', docId: 'd1' })
   return { repo, synth }
 }
-const ready = () => screen.findByRole('button', { name: 'Reproducir' })
+// Ready = voices loaded (the voice picker is showing), then hand back the play button.
+const ready = async () => {
+  await screen.findByRole('combobox', { name: 'Voz' })
+  return screen.getByRole('button', { name: 'Reproducir' })
+}
 const probe = () => screen.getByTestId('screen')
 
 describe('GuidedReader bold modes', () => {
