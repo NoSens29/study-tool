@@ -32,10 +32,18 @@ export function useApp(): AppState {
   return app
 }
 
-export function AppProvider({ repo: given, children }: { repo?: Repo; children: ReactNode }) {
+export function AppProvider({
+  repo: given,
+  initialScreen = { name: 'home' },
+  children,
+}: {
+  repo?: Repo
+  initialScreen?: Screen
+  children: ReactNode
+}) {
   const repo = useMemo(() => given ?? createRepo(), [given])
   const [data, setData] = useState<{ summary: ProgressSummary; settings: Settings } | null>(null)
-  const [screen, go] = useState<Screen>({ name: 'home' })
+  const [screen, go] = useState<Screen>(initialScreen)
 
   const refresh = useCallback(async () => {
     const [stats, settings, sessions] = await Promise.all([repo.getStats(), repo.getSettings(), repo.listSessions()])

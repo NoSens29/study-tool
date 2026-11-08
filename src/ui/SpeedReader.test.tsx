@@ -25,7 +25,7 @@ async function setup(position = 0) {
     id: 'd1', userId: 'local', name: 'apunte.txt', kind: 'txt', text: TEXT, emphasized: [],
     position, addedAt: '2026-01-01T00:00:00.000Z', lastOpenedAt: '2026-01-01T00:00:00.000Z',
   })
-  renderWithApp(<SpeedReader docId="d1" />, repo)
+  renderWithApp(<SpeedReader docId="d1" />, repo, { name: 'speed', docId: 'd1' })
   await screen.findByText('250 ppm')
   return repo
 }

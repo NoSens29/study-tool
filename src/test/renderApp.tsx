@@ -2,7 +2,7 @@
 import { render } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { createRepo, type Repo } from '../storage/repo'
-import { AppProvider, useApp } from '../ui/AppContext'
+import { AppProvider, useApp, type Screen } from '../ui/AppContext'
 
 export const freshRepo = (): Repo => createRepo('local', 'db-' + crypto.randomUUID())
 
@@ -12,9 +12,9 @@ export function ScreenProbe() {
   return <output data-testid="screen">{JSON.stringify(screen)}</output>
 }
 
-export function renderWithApp(ui: ReactElement, repo: Repo = freshRepo()) {
+export function renderWithApp(ui: ReactElement, repo: Repo = freshRepo(), initialScreen?: Screen) {
   render(
-    <AppProvider repo={repo}>
+    <AppProvider repo={repo} initialScreen={initialScreen}>
       {ui}
       <ScreenProbe />
     </AppProvider>,
