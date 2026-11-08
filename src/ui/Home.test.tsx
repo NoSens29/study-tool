@@ -1,0 +1,78 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import type { SessionRecord } from '../domain/types'
+import { addDays, localDate } from '../progress/dates'
+import { freshRepo, renderWithApp } from '../test/renderApp'
+import App from '../App'
+import { Home } from './Home'
+
+const session = (date: string): SessionRecord => ({
+  id: 's' + date,
+  userId: 'local',
+  date,
+  startedAt: date + 'T10:00:00.000Z',
+  endedAt: date + 'T10:20:00.000Z',
+  tool: 'speed',
+  documentId: 'd1',
+  startWpm: 200,
+  endWpm: 250,
+  blocksCompleted: 1,
+  maxCombo: 0,
+  reachedEnd: false,
+  countsForStreak: true,
+  memory: 'good',
+})
+
+describe('Home', () => {
+  it('shows an "off" streak, default stats and the three tools on a fresh install', async () => {
+    render(<App repo={freshRepo()} />)
+    const streak = await screen.findByRole('button', { name: 'Racha: 0 días' })
+    expect(streak).toHaveAttribute('data-level', 'off')
+    expect(streak).toHaveClass('off')
+    expect(screen.getByText('200 ppm')).toBeInTheDocument()
+    expect(screen.getByText('—')).toBeInTheDocument()
+    for (const name of [/Lector rápido/, /Lectura guiada/, /Sobre el TDA/]) {
+      expect(screen.getByRole('button', { name })).toBeInTheDocument()
+    }
+  })
+
+  it('shows a live streak with its level', async () => {
+    const repo = freshRepo()
+    const today = localDate(new Date())
+    for (const d of [today, addDays(today, -1), addDays(today, -2)]) await repo.addSession(session(d))
+    renderWithApp(<Home />, repo)
+    const streak = await screen.findByRole('button', { name: 'Racha: 3 días' })
+    expect(streak).toHaveAttribute('data-level', 'simple')
+    expect(streak).not.toHaveClass('off')
+    expect(screen.getByText('100%')).toBeInTheDocument()
+  })
+
+  it('shows streak 0 when the last study day was before yesterday', async () => {
+    const repo = freshRepo()
+    await repo.addSession(session(addDays(localDate(new Date()), -3)))
+    renderWithApp(<Home />, repo)
+    expect(await screen.findByRole('button', { name: 'Racha: 0 días' })).toBeInTheDocument()
+  })
+
+  it('opens the loader for the chosen tool', async () => {
+    renderWithApp(<Home />)
+    await userEvent.click(await screen.findByRole('button', { name: /Lectura guiada/ }))
+    expect(screen.getByTestId('screen')).toHaveTextContent('{"name":"load","tool":"guided"}')
+  })
+
+  it('opens the calendar from the streak and the settings from the gear', async () => {
+    renderWithApp(<Home />)
+    await userEvent.click(await screen.findByRole('button', { name: /Racha/ }))
+    expect(screen.getByTestId('screen')).toHaveTextContent('{"name":"calendar"}')
+    await userEvent.click(screen.getByRole('button', { name: 'Ajustes' }))
+    expect(screen.getByTestId('screen')).toHaveTextContent('{"name":"settings"}')
+  })
+
+  it('goes from the home card to the loader screen of the app', async () => {
+    render(<App repo={freshRepo()} />)
+    await userEvent.click(await screen.findByRole('button', { name: /Lector rápido/ }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Lector rápido' })).toBeInTheDocument()
+    expect(screen.getByLabelText(/Abrir archivo/)).toBeInTheDocument()
+  })
+})
