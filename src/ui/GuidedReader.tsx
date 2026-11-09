@@ -127,6 +127,7 @@ function Reader({ doc }: { doc: DocumentRecord }) {
         startedAt: startedAt.current,
         startWpm: null,
         endWpm: null,
+        voiceRate: settings.voiceRate,
         blocksCompleted: pomo.state.blocksCompleted,
         maxCombo: pomo.state.maxCombo,
         reachedEnd: reached,

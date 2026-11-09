@@ -101,3 +101,16 @@ describe('export / import', () => {
     expect((await target.listSessions())[0].userId).toBe('local')
   })
 })
+
+describe('older exports', () => {
+  it('import fills the voice speed when the snapshot predates it', async () => {
+    const src = freshRepo()
+    await src.saveStats({ ...DEFAULT_STATS('local'), maxStreak: 3 })
+    const snap = JSON.parse(JSON.stringify(await exportProgress(src, new Date())))
+    delete snap.stats.currentVoiceRate
+    delete snap.stats.bestVoiceRate
+    const dst = freshRepo()
+    await importProgress(dst, JSON.stringify(snap))
+    expect(await dst.getStats()).toMatchObject({ maxStreak: 3, currentVoiceRate: 1, bestVoiceRate: 0 })
+  })
+})

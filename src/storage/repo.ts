@@ -37,7 +37,7 @@ export function createRepo(userId: UserId = LOCAL_USER, dbName = 'adhd-study'): 
 
   return {
     async getStats() {
-      return (await get<Stats>(k.stats, store)) ?? DEFAULT_STATS(userId)
+      return { ...DEFAULT_STATS(userId), ...(await get<Partial<Stats>>(k.stats, store)) }
     },
     saveStats: (s) => set(k.stats, s, store),
     async getSettings() {

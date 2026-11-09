@@ -23,6 +23,10 @@ export function StatsBar() {
           {summary.currentSpeedWpm} {t.stats.wpm}
         </span>
       </div>
+      <div className="stat" title={t.stats.voice}>
+        <span aria-hidden="true">🎧</span>
+        <span>{summary.currentVoiceRate.toFixed(1)}×</span>
+      </div>
       <div className="stat" title={t.stats.memory}>
         <span aria-hidden="true">🧠</span>
         <span>{summary.memory === null ? '—' : `${summary.memory}%`}</span>

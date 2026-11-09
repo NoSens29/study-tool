@@ -41,6 +41,9 @@ function parseStats(v: unknown): Stats {
     bestWpm: num(v.bestWpm),
     maxStreak: num(v.maxStreak),
     maxCombo: num(v.maxCombo),
+    // Exports made before the voice speed existed lack these two.
+    currentVoiceRate: v.currentVoiceRate === undefined ? 1 : num(v.currentVoiceRate),
+    bestVoiceRate: v.bestVoiceRate === undefined ? 0 : num(v.bestVoiceRate),
   }
 }
 

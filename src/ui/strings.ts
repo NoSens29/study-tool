@@ -17,6 +17,7 @@ export const t = {
   stats: {
     streak: (days: number) => `Racha: ${days} ${days === 1 ? 'día' : 'días'}`,
     speed: 'Velocidad de lectura',
+    voice: 'Velocidad de la voz',
     memory: 'Memoria',
     wpm: 'ppm',
   },
@@ -48,6 +49,15 @@ export const t = {
     noVoices: 'Tu navegador no tiene voces disponibles. Probá con Chrome o Safari.',
   },
   days: (n: number) => `${n} ${n === 1 ? 'día' : 'días'}`,
+  heatmap: {
+    title: 'Actividad',
+    label: 'Actividad de las últimas semanas',
+    openCalendar: 'Ver calendario completo',
+    none: (date: string) => `${date}: sin sesiones`,
+    some: (date: string, n: number) => `${date}: ${n} ${n === 1 ? 'sesión' : 'sesiones'}`,
+    less: 'Menos',
+    more: 'Más',
+  },
   calendar: {
     title: 'Racha y calendario',
     prevMonth: 'Mes anterior',

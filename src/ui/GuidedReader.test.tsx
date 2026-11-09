@@ -133,8 +133,8 @@ describe('GuidedReader session', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Bien' }))
     await waitFor(() => expect(probe()).toHaveTextContent('"name":"home"'))
     const [session] = await repo.listSessions()
-    expect(session).toMatchObject({ tool: 'guided', startWpm: null, endWpm: null, memory: 'good', reachedEnd: false })
-    expect(await repo.getStats()).toEqual(DEFAULT_STATS('local'))
+    expect(session).toMatchObject({ tool: 'guided', startWpm: null, endWpm: null, memory: 'good', reachedEnd: false, voiceRate: 1 })
+    expect(await repo.getStats()).toEqual({ ...DEFAULT_STATS('local'), currentVoiceRate: 1, bestVoiceRate: 1 })
   })
 
   it('asks how much you remember when the voice finishes the text', async () => {

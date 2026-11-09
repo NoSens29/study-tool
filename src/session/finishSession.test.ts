@@ -15,6 +15,7 @@ const input = (over: Partial<FinishInput> = {}): FinishInput => ({
   maxCombo: 0,
   reachedEnd: false,
   memory: 'good',
+  voiceRate: null,
   ...over,
 })
 
@@ -64,5 +65,19 @@ describe('finishSession', () => {
       await finishSession(repo, input({ endedAt: new Date(2026, 10, day, 12, 0) }))
     }
     expect((await repo.getStats()).maxStreak).toBe(3)
+  })
+
+  it('a guided session stores its voice speed; the best only goes up', async () => {
+    const repo = freshRepo()
+    const first = await finishSession(repo, input({ tool: 'guided', startWpm: null, endWpm: null, voiceRate: 1.4 }))
+    await finishSession(repo, input({ tool: 'guided', startWpm: null, endWpm: null, voiceRate: 1.1 }))
+    expect(first.voiceRate).toBe(1.4)
+    expect(await repo.getStats()).toMatchObject({ currentVoiceRate: 1.1, bestVoiceRate: 1.4 })
+  })
+
+  it('a speed session leaves the voice speed alone', async () => {
+    const repo = freshRepo()
+    await finishSession(repo, input())
+    expect(await repo.getStats()).toMatchObject({ currentVoiceRate: 1, bestVoiceRate: 0 })
   })
 })

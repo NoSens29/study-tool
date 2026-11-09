@@ -143,3 +143,24 @@ a.card { text-decoration: none; color: inherit; }
 
 .recent-row { display: flex; gap: 8px; align-items: stretch; }
 .recent-row .card { flex: 1; }
+
+.stats-bar .stat { padding: 8px 4px; gap: 4px; font-size: .95rem; white-space: nowrap; }
+
+.heatmap { display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); }
+.heatmap-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.heatmap-head h2 { margin: 0; font-size: 1rem; }
+.link-btn { background: none; border: 0; color: var(--accent); font: inherit; font-size: .9rem; padding: 8px 0 8px 8px; min-height: 44px; cursor: pointer; }
+.heatmap-grid { display: flex; gap: 3px; }
+.heatmap-week { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.heat { aspect-ratio: 1; border-radius: 3px; background: var(--heat-0); }
+.heat.today { outline: 1.5px solid var(--accent); outline-offset: 1px; }
+.heat[data-level="1"] { background: var(--heat-1); }
+.heat[data-level="2"] { background: var(--heat-2); }
+.heat[data-level="3"] { background: var(--heat-3); }
+.heat[data-level="4"] { background: var(--heat-4); }
+.heatmap-legend { display: flex; align-items: center; justify-content: flex-end; gap: 3px; font-size: .75rem; color: var(--muted); }
+.heatmap-legend .heat { width: 12px; aspect-ratio: auto; height: 12px; }
+:root { --heat-0: #e8e8e4; --heat-1: #b7e4c7; --heat-2: #74c69d; --heat-3: #2a9d5c; --heat-4: #1b6b3d; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --heat-0: #2a2a28; --heat-1: #1f4d33; --heat-2: #2a7a4b; --heat-3: #3fae6f; --heat-4: #7fdca5; }
+}

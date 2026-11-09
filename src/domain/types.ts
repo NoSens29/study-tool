@@ -39,12 +39,17 @@ export interface SessionRecord {
   reachedEnd: boolean
   countsForStreak: boolean
   memory: MemoryAnswer
+  /** Voice speed used in a guided session; absent in older saves. */
+  voiceRate?: number | null
 }
 
 export interface Stats {
   userId: UserId
   currentSpeedWpm: number
   bestWpm: number
+  /** Guided reader voice speed (1 = normal). */
+  currentVoiceRate: number
+  bestVoiceRate: number
   maxStreak: number
   maxCombo: number
 }
@@ -64,6 +69,8 @@ export const DEFAULT_STATS = (userId: UserId): Stats => ({
   userId,
   currentSpeedWpm: 200,
   bestWpm: 0,
+  currentVoiceRate: 1,
+  bestVoiceRate: 0,
   maxStreak: 0,
   maxCombo: 0,
 })

@@ -55,4 +55,11 @@ describe('summarize', () => {
     const stats = { ...DEFAULT_STATS('local'), maxCombo: 6, bestWpm: 400, currentSpeedWpm: 350 }
     expect(summarize(stats, [], '2026-11-07')).toMatchObject({ maxCombo: 6, bestWpm: 400, currentSpeedWpm: 350 })
   })
+
+  it('carries the voice speed and counts sessions per day for the heatmap', () => {
+    const sessions = [s('2026-11-05'), s('2026-11-05'), s('2026-11-06', { countsForStreak: false }), s('2026-11-07')]
+    const out = summarize({ ...DEFAULT_STATS('local'), currentVoiceRate: 1.3, bestVoiceRate: 1.5 }, sessions, '2026-11-07')
+    expect(out).toMatchObject({ currentVoiceRate: 1.3, bestVoiceRate: 1.5 })
+    expect(out.sessionsByDate).toEqual({ '2026-11-05': 2, '2026-11-07': 1 })
+  })
 })

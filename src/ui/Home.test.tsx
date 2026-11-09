@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { SessionRecord } from '../domain/types'
@@ -74,5 +74,33 @@ describe('Home', () => {
     await userEvent.click(await screen.findByRole('button', { name: /Lector rápido/ }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Lector rápido' })).toBeInTheDocument()
     expect(screen.getByLabelText(/Abrir archivo/)).toBeInTheDocument()
+  })
+
+  it('shows the voice speed next to the other scores', async () => {
+    const repo = freshRepo()
+    await repo.saveStats({ ...(await repo.getStats()), currentVoiceRate: 1.3, bestVoiceRate: 1.5 })
+    renderWithApp(<Home />, repo)
+    expect(await screen.findByText('1.3×')).toBeInTheDocument()
+  })
+
+  it('draws a GitHub-style heatmap of the last weeks with darker cells for busier days', async () => {
+    const repo = freshRepo()
+    const today = localDate(new Date())
+    await repo.addSession(session(today))
+    await repo.addSession({ ...session(today), id: 'b' })
+    await repo.addSession({ ...session(today), id: 'c' })
+    await repo.addSession(session(addDays(today, -2)))
+    renderWithApp(<Home />, repo)
+    const grid = await screen.findByRole('grid', { name: 'Actividad de las últimas semanas' })
+    expect(within(grid).getByLabelText(`${today}: 3 sesiones`)).toHaveAttribute('data-level', '3')
+    expect(within(grid).getByLabelText(`${addDays(today, -2)}: 1 sesión`)).toHaveAttribute('data-level', '1')
+    expect(within(grid).getByLabelText(`${addDays(today, -1)}: sin sesiones`)).toHaveAttribute('data-level', '0')
+    expect(within(grid).queryByLabelText(new RegExp(addDays(today, 1)))).toBeNull()
+  })
+
+  it('opens the full calendar from the heatmap', async () => {
+    renderWithApp(<Home />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Ver calendario completo' }))
+    expect(screen.getByTestId('screen')).toHaveTextContent('{"name":"calendar"}')
   })
 })

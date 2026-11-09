@@ -72,3 +72,12 @@ describe('repo', () => {
     expect(await r.getDocument('d1')).toBeUndefined()
   })
 })
+
+describe('stats saved before voice speed existed', () => {
+  it('fills the new fields with defaults', async () => {
+    const { set, createStore } = await import('idb-keyval')
+    const name = 'old-' + crypto.randomUUID()
+    await set('local:stats', { userId: 'local', currentSpeedWpm: 300, bestWpm: 320, maxStreak: 4, maxCombo: 2 }, createStore(name, 'kv'))
+    expect(await createRepo('local', name).getStats()).toMatchObject({ currentSpeedWpm: 300, currentVoiceRate: 1, bestVoiceRate: 0 })
+  })
+})

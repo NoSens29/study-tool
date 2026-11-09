@@ -14,11 +14,12 @@ export interface FinishInput {
   maxCombo: number
   reachedEnd: boolean
   memory: MemoryAnswer
+  voiceRate?: number | null
 }
 
 /**
  * Saves a finished session and folds it into the stats. Only Speed reader
- * sessions move the wpm numbers; every session can move the combo record,
+ * sessions move the wpm numbers and only guided ones the voice speed; every session can move the combo record,
  * and a session counts for the streak once a block was completed or the
  * text was read to the end.
  */
@@ -39,6 +40,7 @@ export async function finishSession(repo: Repo, input: FinishInput): Promise<Ses
     reachedEnd: input.reachedEnd,
     countsForStreak: input.blocksCompleted >= 1 || input.reachedEnd,
     memory: input.memory,
+    voiceRate: input.voiceRate ?? null,
   }
 
   const studyDates = [...sessions, record].filter((s) => s.countsForStreak).map((s) => s.date)
@@ -50,6 +52,11 @@ export async function finishSession(repo: Repo, input: FinishInput): Promise<Ses
   if (input.tool === 'speed' && input.endWpm !== null) {
     next.currentSpeedWpm = input.endWpm
     next.bestWpm = Math.max(stats.bestWpm, input.endWpm)
+  }
+
+  if (input.tool === 'guided' && input.voiceRate != null) {
+    next.currentVoiceRate = input.voiceRate
+    next.bestVoiceRate = Math.max(stats.bestVoiceRate, input.voiceRate)
   }
 
   await repo.addSession(record)

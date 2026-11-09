@@ -1,4 +1,5 @@
 import { useApp } from './AppContext'
+import { Heatmap } from './Heatmap'
 import { StatsBar } from './StatsBar'
 import { t } from './strings'
 
@@ -13,6 +14,7 @@ export function Home() {
         </button>
       </header>
       <StatsBar />
+      <Heatmap />
       <div className="tool-list">
         <button type="button" className="card" onClick={() => go({ name: 'load', tool: 'speed' })}>
           <strong>⚡ {t.tools.speed}</strong>
