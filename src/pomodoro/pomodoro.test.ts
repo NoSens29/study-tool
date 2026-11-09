@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  comboLabel, pomodoroTick, remainingMs, skipBreak, startPomodoro, takeBreak,
+  comboLabel, pomodoroTick, remainingMs, restartBlock, skipBreak, startPomodoro, takeBreak,
 } from './pomodoro'
 
 const MIN = 60_000
@@ -71,5 +71,21 @@ describe('pomodoro', () => {
     const s = startPomodoro(20, 5, 0)
     expect(skipBreak(s, 1)).toBe(s)
     expect(takeBreak(s, 1)).toBe(s)
+  })
+})
+
+describe('restartBlock', () => {
+  it('gives the study block its full time again and keeps blocks and combo', () => {
+    const s = { ...startPomodoro(20, 5, 0), blocksCompleted: 2, chain: 3, maxCombo: 3 }
+    const r = restartBlock(s, 12 * MIN)
+    expect(remainingMs(r, 12 * MIN)).toBe(20 * MIN)
+    expect(r).toMatchObject({ phase: 'study', blocksCompleted: 2, chain: 3, maxCombo: 3 })
+  })
+
+  it('does nothing during a break or while waiting for the choice', () => {
+    const waiting = pomodoroTick(startPomodoro(20, 5, 0), 20 * MIN)
+    expect(restartBlock(waiting, 21 * MIN)).toBe(waiting)
+    const onBreak = takeBreak(waiting, 21 * MIN)
+    expect(restartBlock(onBreak, 22 * MIN)).toBe(onBreak)
   })
 })

@@ -129,8 +129,9 @@ describe('GuidedReader session', () => {
   it('saves a guided session on Finish without touching the wpm stats', async () => {
     const { repo } = await setup()
     await userEvent.click(await ready())
-    await userEvent.click(screen.getByRole('button', { name: 'Terminar' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Detener' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Bien' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Listo' }))
     await waitFor(() => expect(probe()).toHaveTextContent('"name":"home"'))
     const [session] = await repo.listSessions()
     expect(session).toMatchObject({ tool: 'guided', startWpm: null, endWpm: null, memory: 'good', reachedEnd: false, voiceRate: 1 })
@@ -144,6 +145,7 @@ describe('GuidedReader session', () => {
     expect(await screen.findByRole('dialog', { name: '¿Cuánto recordás?' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Seguir leyendo' })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Regular' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Listo' }))
     await waitFor(() => expect(probe()).toHaveTextContent('"name":"home"'))
     expect((await repo.listSessions())[0]).toMatchObject({ reachedEnd: true, memory: 'regular' })
     expect((await repo.getDocument('d1'))!.position).toBe(0)
@@ -169,6 +171,56 @@ describe('GuidedReader session', () => {
   })
 })
 
+describe('GuidedReader timer reset, stop result and speed', () => {
+  it('shows the voice speed together with its approximate words per minute', async () => {
+    await setup()
+    await ready()
+    expect(screen.getByText(/Velocidad de la voz: 1\.0× · ≈ 170 ppm/)).toBeInTheDocument()
+    fireEvent.change(screen.getByRole('slider', { name: 'Velocidad de la voz' }), { target: { value: '1.5' } })
+    expect(screen.getByText(/1\.5× · ≈ 255 ppm/)).toBeInTheDocument()
+  })
+
+  it('"Reiniciar reloj" gives the block its full time again', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] })
+    await setup()
+    await ready()
+    await act(async () => {
+      vi.advanceTimersByTime(12 * 60 * 1000)
+    })
+    expect(screen.getByRole('timer')).toHaveTextContent('08:00')
+    await userEvent.setup({ delay: null }).click(screen.getByRole('button', { name: 'Reiniciar reloj' }))
+    expect(screen.getByRole('timer')).toHaveTextContent('20:00')
+  })
+
+  it('has no reset button while the block is over', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] })
+    await setup()
+    await ready()
+    await act(async () => {
+      vi.advanceTimersByTime(20 * 60 * 1000)
+    })
+    expect(screen.queryByRole('button', { name: 'Reiniciar reloj' })).not.toBeInTheDocument()
+  })
+
+  it('"Detener" asks about memory, then shows how many sessions and the total time', async () => {
+    const { repo } = await setup()
+    await repo.addSession({
+      id: 'old', userId: 'local', date: '2026-11-01', startedAt: '2026-11-01T10:00:00.000Z', endedAt: '2026-11-01T10:30:00.000Z',
+      tool: 'speed', documentId: 'd0', startWpm: 200, endWpm: 220, blocksCompleted: 1, maxCombo: 0,
+      reachedEnd: false, countsForStreak: true, memory: 'good',
+    })
+    await userEvent.click(await ready())
+    await userEvent.click(screen.getByRole('button', { name: 'Detener' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Regular' }))
+    const result = await screen.findByRole('dialog', { name: 'Resultado' })
+    expect(result).toHaveTextContent('Sesiones: 2')
+    expect(result).toHaveTextContent(/Tiempo total: 30 min/)
+    expect(probe()).not.toHaveTextContent('"name":"home"')
+    await userEvent.click(screen.getByRole('button', { name: 'Listo' }))
+    await waitFor(() => expect(probe()).toHaveTextContent('"name":"home"'))
+  })
+})
+
 describe('GuidedReader leaving and failures', () => {
   it('"Volver" after a completed block still asks the question and saves the session', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] })
@@ -179,6 +231,7 @@ describe('GuidedReader leaving and failures', () => {
     })
     await userEvent.setup({ delay: null }).click(await screen.findByRole('button', { name: /Volver/ }))
     await userEvent.setup({ delay: null }).click(await screen.findByRole('button', { name: 'Bien' }))
+    await userEvent.setup({ delay: null }).click(await screen.findByRole('button', { name: 'Listo' }))
     await waitFor(() => expect(probe()).toHaveTextContent('"name":"home"'))
     expect((await repo.listSessions())[0]).toMatchObject({ tool: 'guided', blocksCompleted: 1, countsForStreak: true })
   })

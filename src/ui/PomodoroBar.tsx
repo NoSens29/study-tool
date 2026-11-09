@@ -8,7 +8,7 @@ export function formatClock(ms: number): string {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
 }
 
-export function PomodoroBar({ pomo }: { pomo: PomodoroApi }) {
+export function PomodoroBar({ pomo, resettable = false }: { pomo: PomodoroApi; resettable?: boolean }) {
   const { state, remaining, label } = pomo
   return (
     <section className="pomodoro" aria-label="Pomodoro">
@@ -18,6 +18,11 @@ export function PomodoroBar({ pomo }: { pomo: PomodoroApi }) {
           {formatClock(remaining)}
         </span>
         {label && <span className="combo">{label} 🔥</span>}
+        {resettable && state.phase === 'study' && (
+          <button type="button" className="btn btn-small" onClick={pomo.restartBlock}>
+            <span aria-hidden="true">↻</span> {t.pomodoro.reset}
+          </button>
+        )}
       </div>
       {state.phase === 'awaitingChoice' && (
         <div className="pomodoro-choice">

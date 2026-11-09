@@ -20,6 +20,15 @@ export interface ProgressSummary {
   sessionsByDate: Record<string, number>
 }
 
+/** Every saved session, whatever its tool: how many and for how long. */
+export function totals(sessions: SessionRecord[]): { sessions: number; totalMs: number } {
+  const totalMs = sessions.reduce(
+    (sum, s) => sum + Math.max(0, Date.parse(s.endedAt) - Date.parse(s.startedAt)),
+    0,
+  )
+  return { sessions: sessions.length, totalMs }
+}
+
 export function summarize(stats: Stats, sessions: SessionRecord[], today: string): ProgressSummary {
   const studyDates = [...new Set(sessions.filter((s) => s.countsForStreak).map((s) => s.date))].sort()
   const sessionsByDate: Record<string, number> = {}

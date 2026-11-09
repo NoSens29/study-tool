@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { voiceWpm } from '../tts/rate'
 import { t } from './strings'
 
 interface Props {
@@ -35,7 +36,7 @@ export function VoiceControls({ voices, voice, rate, onVoice, onRate }: Props) {
       </label>
       <label>
         <span>
-          {t.guided.voiceRate}: {localRate.toFixed(1)}×
+          {t.guided.voiceRate}: {localRate.toFixed(1)}× · ≈ {voiceWpm(localRate)} {t.stats.wpm}
         </span>
         <input
           type="range"

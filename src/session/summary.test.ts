@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_STATS, type SessionRecord } from '../domain/types'
-import { summarize } from './summary'
+import { summarize, totals } from './summary'
 
 const s = (date: string, over: Partial<SessionRecord> = {}): SessionRecord => ({
   id: date + Math.random(),
@@ -61,5 +61,18 @@ describe('summarize', () => {
     const out = summarize({ ...DEFAULT_STATS('local'), currentVoiceRate: 1.3, bestVoiceRate: 1.5 }, sessions, '2026-11-07')
     expect(out).toMatchObject({ currentVoiceRate: 1.3, bestVoiceRate: 1.5 })
     expect(out.sessionsByDate).toEqual({ '2026-11-05': 2, '2026-11-07': 1 })
+  })
+})
+
+describe('totals', () => {
+  it('counts every session and adds up the time between start and end', () => {
+    const at = (a: string, b: string, over: Partial<SessionRecord> = {}) =>
+      s('2026-11-05', { startedAt: a, endedAt: b, ...over })
+    const out = totals([
+      at('2026-11-05T10:00:00.000Z', '2026-11-05T10:25:00.000Z'),
+      at('2026-11-06T10:00:00.000Z', '2026-11-06T10:05:30.000Z', { countsForStreak: false }),
+    ])
+    expect(out).toEqual({ sessions: 2, totalMs: 30.5 * 60_000 })
+    expect(totals([])).toEqual({ sessions: 0, totalMs: 0 })
   })
 })

@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import type { MemoryAnswer } from '../domain/types'
+import { formatDuration } from '../progress/duration'
 import { finishSession, type FinishInput } from '../session/finishSession'
+import { totals } from '../session/summary'
 import { useApp } from './AppContext'
 import { t } from './strings'
 
@@ -13,15 +15,47 @@ const ANSWERS: Array<[MemoryAnswer, string]> = [
 ]
 
 /** "How much do you remember?" — saves the session once an answer is chosen. */
-export function EndSession({ data, onDone, onCancel }: { data: EndData; onDone(): void; onCancel?(): void }) {
+export function EndSession({
+  data,
+  onDone,
+  onCancel,
+  showResult = false,
+}: {
+  data: EndData
+  onDone(): void
+  onCancel?(): void
+  /** After the answer, show how many sessions and how much time in total before finishing. */
+  showResult?: boolean
+}) {
   const { repo } = useApp()
   const [busy, setBusy] = useState(false)
+  const [result, setResult] = useState<{ sessions: number; totalMs: number; thisMs: number } | null>(null)
 
   async function choose(memory: MemoryAnswer) {
     if (busy) return
     setBusy(true)
-    await finishSession(repo, { ...data, endedAt: new Date(), memory })
-    onDone()
+    const record = await finishSession(repo, { ...data, endedAt: new Date(), memory })
+    if (!showResult) return onDone()
+    setResult({
+      ...totals(await repo.listSessions()),
+      thisMs: Date.parse(record.endedAt) - Date.parse(record.startedAt),
+    })
+  }
+
+  if (result) {
+    return (
+      <div className="overlay">
+        <div role="dialog" aria-modal="true" aria-labelledby="result-title" className="dialog">
+          <h2 id="result-title">{t.end.resultTitle}</h2>
+          <p>{t.end.thisSession(formatDuration(result.thisMs))}</p>
+          <p>{t.end.sessions(result.sessions)}</p>
+          <p>{t.end.totalTime(formatDuration(result.totalMs))}</p>
+          <button type="button" className="btn btn-primary" onClick={onDone}>
+            {t.end.done}
+          </button>
+        </div>
+      </div>
+    )
   }
 
   return (

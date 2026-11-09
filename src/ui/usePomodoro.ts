@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Settings } from '../domain/types'
 import {
-  comboLabel, pomodoroTick, remainingMs, skipBreak, startPomodoro, takeBreak, type PomodoroState,
+  comboLabel, pomodoroTick, remainingMs, restartBlock, skipBreak, startPomodoro, takeBreak, type PomodoroState,
 } from '../pomodoro/pomodoro'
 
 /** Runs the pomodoro on wall-clock time; re-syncs when the tab becomes visible again. */
@@ -37,6 +37,7 @@ export function usePomodoro(settings: Settings) {
     label: comboLabel(state),
     takeBreak: apply(takeBreak),
     skipBreak: apply(skipBreak),
+    restartBlock: apply(restartBlock),
   }
 }
 

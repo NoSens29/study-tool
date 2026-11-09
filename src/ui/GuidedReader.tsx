@@ -178,7 +178,7 @@ function Reader({ doc }: { doc: DocumentRecord }) {
         <h1>{doc.name}</h1>
       </header>
 
-      <PomodoroBar pomo={pomo} />
+      <PomodoroBar pomo={pomo} resettable />
 
       <div role="group" aria-label={t.guided.boldGroup} className="segmented">
         {BOLD_MODES.map(([m, label]) => (
@@ -232,13 +232,14 @@ function Reader({ doc }: { doc: DocumentRecord }) {
           {playing ? t.reader.pause : t.reader.play}
         </button>
         <button type="button" className="btn" disabled={ending !== null} onClick={() => beginEnding(true, false)}>
-          {t.reader.finish}
+          <span aria-hidden="true">⏹</span> {t.guided.stop}
         </button>
       </div>
 
       {ending && (
         <EndSession
           data={ending.data}
+          showResult
           onCancel={ending.canCancel ? () => setEnding(null) : undefined}
           onDone={async () => {
             await savePosition()

@@ -55,6 +55,11 @@ export function skipBreak(s: PomodoroState, now: number): PomodoroState {
   return { ...s, phase: 'study', phaseStartedAt: now, chain, maxCombo: Math.max(s.maxCombo, chain) }
 }
 
+/** Gives the current study block its full time again; blocks done and combo stay. */
+export function restartBlock(s: PomodoroState, now: number): PomodoroState {
+  return s.phase === 'study' ? { ...s, phaseStartedAt: now } : s
+}
+
 export function remainingMs(s: PomodoroState, now: number): number {
   if (s.phase === 'awaitingChoice') return 0
   const total = s.phase === 'study' ? s.studyMs : s.breakMs
