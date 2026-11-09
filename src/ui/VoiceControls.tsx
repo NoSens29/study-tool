@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { voiceWpm } from '../tts/rate'
+import { clampVoiceWpm, VOICE_WPM, voiceWpm, wpmToRate } from '../tts/rate'
 import { t } from './strings'
 
 interface Props {
@@ -13,8 +13,15 @@ interface Props {
 const isSpanish = (v: SpeechSynthesisVoice) => /^es([-_]|$)/i.test(v.lang)
 
 export function VoiceControls({ voices, voice, rate, onVoice, onRate }: Props) {
-  // Local copy so the slider follows the finger even though saving is asynchronous.
-  const [localRate, setLocalRate] = useState(rate)
+  // Local copies so the box follows the user even though saving is asynchronous.
+  const [wpm, setWpm] = useState(() => voiceWpm(rate))
+  const [text, setText] = useState(() => String(voiceWpm(rate)))
+  const commit = (next: number, resetText = true) => {
+    const clamped = clampVoiceWpm(next)
+    setWpm(clamped)
+    if (resetText) setText(String(clamped))
+    if (clamped !== wpm) onRate(wpmToRate(clamped))
+  }
   const ordered = [...voices.filter(isSpanish), ...voices.filter((v) => !isSpanish(v))]
   return (
     <div className="voice-controls">
@@ -34,24 +41,31 @@ export function VoiceControls({ voices, voice, rate, onVoice, onRate }: Props) {
           ))}
         </select>
       </label>
-      <label>
-        <span>
-          {t.guided.voiceRate}: {localRate.toFixed(1)}× · ≈ {voiceWpm(localRate)} {t.stats.wpm}
-        </span>
-        <input
-          type="range"
-          aria-label={t.guided.voiceRate}
-          min={0.5}
-          max={2}
-          step={0.1}
-          value={localRate}
-          onChange={(e) => {
-            const next = Number(e.target.value)
-            setLocalRate(next)
-            onRate(next)
-          }}
-        />
-      </label>
+      <div className="wpm-control">
+        <span id="voice-wpm-label">{t.guided.voiceWpm}</span>
+        <div className="wpm-row">
+          <button type="button" className="btn" disabled={wpm <= VOICE_WPM.min} onClick={() => commit(wpm - VOICE_WPM.step)}>
+            − {VOICE_WPM.step} {t.stats.wpm}
+          </button>
+          <input
+            type="number"
+            inputMode="numeric"
+            aria-labelledby="voice-wpm-label"
+            min={VOICE_WPM.min}
+            max={VOICE_WPM.max}
+            value={text}
+            onChange={(e) => {
+              setText(e.target.value)
+              const n = Number(e.target.value)
+              if (Number.isInteger(n) && n >= VOICE_WPM.min && n <= VOICE_WPM.max) commit(n, false)
+            }}
+            onBlur={() => commit(text === '' ? wpm : Number(text))}
+          />
+          <button type="button" className="btn" disabled={wpm >= VOICE_WPM.max} onClick={() => commit(wpm + VOICE_WPM.step)}>
+            + {VOICE_WPM.step} {t.stats.wpm}
+          </button>
+        </div>
+      </div>
     </div>
   )
 }

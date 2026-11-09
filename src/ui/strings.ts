@@ -46,6 +46,7 @@ export const t = {
     off: 'Sin negrita',
     voice: 'Voz',
     voiceRate: 'Velocidad de la voz',
+    voiceWpm: 'Palabras por minuto de la voz',
     stop: 'Detener',
     noVoices: 'Tu navegador no tiene voces disponibles. Probá con Chrome o Safari.',
   },

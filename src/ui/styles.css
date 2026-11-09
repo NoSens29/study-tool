@@ -178,3 +178,7 @@ a.card { text-decoration: none; color: inherit; }
 .segmented label.on { background: var(--accent); color: var(--accent-fg); }
 .segmented label:focus-within { outline: 2px solid var(--accent); outline-offset: -4px; }
 .btn-small { padding: 4px 10px; min-height: 36px; font-size: .85rem; }
+.wpm-control { display: flex; flex-direction: column; gap: 4px; }
+.wpm-row { display: flex; gap: 8px; align-items: stretch; }
+.wpm-row input { flex: 1; min-width: 0; text-align: center; font: inherit; font-weight: 600; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--fg); }
+.wpm-row .btn { white-space: nowrap; }

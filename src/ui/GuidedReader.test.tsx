@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_STATS } from '../domain/types'
@@ -111,9 +111,9 @@ describe('GuidedReader voice', () => {
     await waitFor(async () => expect((await repo.getSettings()).voiceURI).toBe('Alex'))
 
     await userEvent.click(screen.getByRole('button', { name: 'Reproducir' }))
-    fireEvent.change(screen.getByRole('slider', { name: 'Velocidad de la voz' }), { target: { value: '1.5' } })
-    await waitFor(async () => expect((await repo.getSettings()).voiceRate).toBe(1.5))
-    await waitFor(() => expect(synth.current?.rate).toBe(1.5))
+    await userEvent.click(screen.getByRole('button', { name: '+ 25 ppm' }))
+    await waitFor(async () => expect((await repo.getSettings()).voiceRate).toBeCloseTo(195 / 170))
+    await waitFor(() => expect(synth.current?.rate).toBeCloseTo(195 / 170))
   })
 
   it('says so and disables play when the device has no voices', async () => {
@@ -175,9 +175,48 @@ describe('GuidedReader timer reset, stop result and speed', () => {
   it('shows the voice speed together with its approximate words per minute', async () => {
     await setup()
     await ready()
-    expect(screen.getByText(/Velocidad de la voz: 1\.0× · ≈ 170 ppm/)).toBeInTheDocument()
-    fireEvent.change(screen.getByRole('slider', { name: 'Velocidad de la voz' }), { target: { value: '1.5' } })
-    expect(screen.getByText(/1\.5× · ≈ 255 ppm/)).toBeInTheDocument()
+    expect(screen.getByRole('spinbutton', { name: 'Palabras por minuto de la voz' })).toHaveValue(170)
+    expect(screen.queryByRole('slider')).not.toBeInTheDocument()
+  })
+
+  it('"+ 25 ppm" and "− 25 ppm" step the speed and the box follows', async () => {
+    const { repo } = await setup()
+    await ready()
+    const box = screen.getByRole('spinbutton', { name: 'Palabras por minuto de la voz' })
+    await userEvent.click(screen.getByRole('button', { name: '+ 25 ppm' }))
+    await userEvent.click(screen.getByRole('button', { name: '+ 25 ppm' }))
+    expect(box).toHaveValue(220)
+    await userEvent.click(screen.getByRole('button', { name: '− 25 ppm' }))
+    expect(box).toHaveValue(195)
+    await waitFor(async () => expect((await repo.getSettings()).voiceRate).toBeCloseTo(195 / 170))
+  })
+
+  it('typing a number sets that exact speed; nonsense is clamped when you leave the box', async () => {
+    const { repo } = await setup()
+    await ready()
+    const box = screen.getByRole('spinbutton', { name: 'Palabras por minuto de la voz' })
+    await userEvent.clear(box)
+    await userEvent.type(box, '183')
+    await waitFor(async () => expect((await repo.getSettings()).voiceRate).toBeCloseTo(183 / 170))
+    await userEvent.clear(box)
+    await userEvent.type(box, '9000')
+    await userEvent.tab()
+    expect(box).toHaveValue(340)
+    await waitFor(async () => expect((await repo.getSettings()).voiceRate).toBeCloseTo(2))
+    await userEvent.clear(box)
+    await userEvent.tab()
+    expect(box).toHaveValue(340)
+  })
+
+  it('disables the step buttons at the limits', async () => {
+    await setup()
+    await ready()
+    const box = screen.getByRole('spinbutton', { name: 'Palabras por minuto de la voz' })
+    await userEvent.clear(box)
+    await userEvent.type(box, '340')
+    await userEvent.tab()
+    expect(screen.getByRole('button', { name: '+ 25 ppm' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: '− 25 ppm' })).toBeEnabled()
   })
 
   it('"Reiniciar reloj" gives the block its full time again', async () => {

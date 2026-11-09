@@ -1,4 +1,5 @@
 import { useApp } from './AppContext'
+import { voiceWpm } from '../tts/rate'
 import { Flame } from './Flame'
 import { t } from './strings'
 
@@ -25,7 +26,9 @@ export function StatsBar() {
       </div>
       <div className="stat" title={t.stats.voice}>
         <span aria-hidden="true">🎧</span>
-        <span>{summary.currentVoiceRate.toFixed(1)}×</span>
+        <span>
+          {voiceWpm(summary.currentVoiceRate)} {t.stats.wpm}
+        </span>
       </div>
       <div className="stat" title={t.stats.memory}>
         <span aria-hidden="true">🧠</span>

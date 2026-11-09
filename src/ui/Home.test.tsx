@@ -80,7 +80,7 @@ describe('Home', () => {
     const repo = freshRepo()
     await repo.saveStats({ ...(await repo.getStats()), currentVoiceRate: 1.3, bestVoiceRate: 1.5 })
     renderWithApp(<Home />, repo)
-    expect(await screen.findByText('1.3×')).toBeInTheDocument()
+    expect(await screen.findByText('221 ppm')).toBeInTheDocument()
   })
 
   it('draws a GitHub-style heatmap of the last weeks with darker cells for busier days', async () => {
