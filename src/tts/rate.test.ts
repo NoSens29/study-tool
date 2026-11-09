@@ -10,9 +10,10 @@ describe('voice speed in words per minute', () => {
   })
 
   it('keeps the wpm inside what the voice can do', () => {
-    expect(VOICE_WPM).toEqual({ min: 85, max: 340, step: 25 })
+    expect(VOICE_WPM).toEqual({ min: 85, max: 1700, step: 25 })
     expect(clampVoiceWpm(10)).toBe(85)
-    expect(clampVoiceWpm(900)).toBe(340)
+    expect(clampVoiceWpm(900)).toBe(900)
+    expect(clampVoiceWpm(5000)).toBe(1700)
     expect(clampVoiceWpm(200.4)).toBe(200)
   })
 })
