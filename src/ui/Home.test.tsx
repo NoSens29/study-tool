@@ -32,7 +32,7 @@ describe('Home', () => {
     expect(streak).toHaveClass('off')
     expect(screen.getByText('200 ppm')).toBeInTheDocument()
     expect(screen.getByText('—')).toBeInTheDocument()
-    for (const name of [/Lector rápido/, /Lectura guiada/, /Sobre el TDA/]) {
+    for (const name of [/Lector rápido/, /Lectura guiada/, /Leer más rápido/, /Sobre el TDA/]) {
       expect(screen.getByRole('button', { name })).toBeInTheDocument()
     }
   })
@@ -53,6 +53,12 @@ describe('Home', () => {
     await repo.addSession(session(addDays(localDate(new Date()), -3)))
     renderWithApp(<Home />, repo)
     expect(await screen.findByRole('button', { name: 'Racha: 0 días' })).toBeInTheDocument()
+  })
+
+  it('has a card with articles on reading faster', async () => {
+    renderWithApp(<Home />)
+    await userEvent.click(await screen.findByRole('button', { name: /Leer más rápido/ }))
+    expect(screen.getByTestId('screen')).toHaveTextContent('{"name":"articles","topic":"speed"}')
   })
 
   it('opens the loader for the chosen tool', async () => {

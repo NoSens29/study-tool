@@ -184,3 +184,4 @@ a.card { text-decoration: none; color: inherit; }
 .wpm-row .btn { white-space: nowrap; }
 .guided-text.by-line .word[aria-current='true'] { background: transparent; }
 .guided-text .word.line-hl { background: var(--highlight); color: #000; }
+.help-btn { margin-left: auto; }

@@ -11,7 +11,7 @@ export type Screen =
   | { name: 'speed'; docId: string }
   | { name: 'guided'; docId: string }
   | { name: 'calendar' }
-  | { name: 'articles' }
+  | { name: 'articles'; topic?: 'adhd' | 'speed' }
   | { name: 'settings' }
 
 export interface AppState {

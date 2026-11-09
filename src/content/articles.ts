@@ -54,3 +54,40 @@ export const ARTICLES: Article[] = [
     lang: 'en',
   },
 ]
+
+/**
+ * Reading speed and study technique. All answered HTTP 200 with the expected page when added (2026-11-09).
+ * They are encyclopedia entries, not clinical sources: read speed-reading claims with a critical eye.
+ */
+export const SPEED_ARTICLES: Article[] = [
+  {
+    title: 'Lectura veloz',
+    source: 'Wikipedia, la enciclopedia libre',
+    url: 'https://es.wikipedia.org/wiki/Lectura_r%C3%A1pida',
+    lang: 'es',
+  },
+  {
+    title: 'Técnica Pomodoro',
+    source: 'Wikipedia, la enciclopedia libre',
+    url: 'https://es.wikipedia.org/wiki/T%C3%A9cnica_Pomodoro',
+    lang: 'es',
+  },
+  {
+    title: 'Speed reading',
+    source: 'Wikipedia',
+    url: 'https://en.wikipedia.org/wiki/Speed_reading',
+    lang: 'en',
+  },
+  {
+    title: 'Subvocalization (the inner voice while reading)',
+    source: 'Wikipedia',
+    url: 'https://en.wikipedia.org/wiki/Subvocalization',
+    lang: 'en',
+  },
+  {
+    title: 'SQ3R (Survey, Question, Read, Recite, Review)',
+    source: 'Wikipedia',
+    url: 'https://en.wikipedia.org/wiki/SQ3R',
+    lang: 'en',
+  },
+]

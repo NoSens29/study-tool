@@ -7,11 +7,13 @@ export const t = {
   tools: {
     speed: 'Lector rápido',
     guided: 'Lectura guiada',
+    speedArticles: 'Leer más rápido',
     articles: 'Sobre el TDA',
   },
   toolHints: {
     speed: 'Una palabra a la vez, cada vez más rápido',
     guided: 'Seguí la voz con la vista',
+    speedArticles: 'Técnicas para ganar velocidad',
     articles: 'Artículos de fuentes confiables',
   },
   stats: {
@@ -80,8 +82,27 @@ export const t = {
     none: '—',
   },
   articles: {
-    title: 'Sobre el TDA',
-    intro: 'Enlaces a fuentes confiables. Se abren en otra pestaña.',
+    adhd: {
+      title: 'Sobre el TDA',
+      intro: 'Enlaces a fuentes confiables. Se abren en otra pestaña.',
+    },
+    speed: {
+      title: 'Leer más rápido',
+      intro: 'Técnicas y conceptos para leer y estudiar mejor. Son enciclopedias, no estudios clínicos. Se abren en otra pestaña.',
+    },
+  },
+  help: {
+    open: 'Cómo funciona',
+    voiceTitle: 'La voz',
+    voice: 'La voz lee el texto frase por frase y el resaltado amarillo sigue la palabra que suena. Tocá una palabra para saltar ahí.',
+    speedTitle: 'La velocidad',
+    speed: (step: number) =>
+      `Se mide en palabras por minuto (ppm). Usá los botones de ${step} ppm o escribí el número que quieras. Es una estimación (≈): cada voz es distinta.`,
+    linesTitle: 'Leer rápido',
+    lines: (silent: number, two: number) =>
+      `Desde ${silent} ppm la voz se apaga y se resalta la línea completa a ese ritmo: leés vos, con los ojos, siguiendo el resaltado. Desde ${two} ppm se resaltan dos líneas a la vez.`,
+    clockTitle: 'El reloj',
+    clock: 'El bloque de estudio cuenta aunque pauses. "Reiniciar reloj" le devuelve su tiempo completo. "Detener" guarda la sesión y te muestra tu resultado.',
   },
   settingsScreen: {
     title: 'Ajustes',

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ARTICLES } from './articles'
+import { ARTICLES, SPEED_ARTICLES } from './articles'
 
 describe('ARTICLES', () => {
   it('has secure, unique links', () => {
@@ -18,6 +18,24 @@ describe('ARTICLES', () => {
 
   it('lists Spanish articles first', () => {
     const langs = ARTICLES.map((a) => a.lang)
+    expect(langs).toEqual([...langs].sort((a, b) => (a === b ? 0 : a === 'es' ? -1 : 1)))
+  })
+})
+
+describe('SPEED_ARTICLES', () => {
+  it('has secure, unique links that do not repeat the ADHD list', () => {
+    expect(SPEED_ARTICLES.length).toBeGreaterThanOrEqual(4)
+    for (const a of SPEED_ARTICLES) {
+      expect(a.url.startsWith('https://')).toBe(true)
+      expect(a.title.trim()).not.toBe('')
+      expect(a.source.trim()).not.toBe('')
+    }
+    const urls = [...SPEED_ARTICLES, ...ARTICLES].map((a) => a.url)
+    expect(new Set(urls).size).toBe(urls.length)
+  })
+
+  it('lists Spanish articles first', () => {
+    const langs = SPEED_ARTICLES.map((a) => a.lang)
     expect(langs).toEqual([...langs].sort((a, b) => (a === b ? 0 : a === 'es' ? -1 : 1)))
   })
 })

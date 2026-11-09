@@ -7,6 +7,7 @@ import { tokenize } from '../text/tokenize'
 import { createNarrator, type Narrator } from '../tts/narrator'
 import { pickVoice, watchVoices } from '../tts/voices'
 import { useApp } from './AppContext'
+import { GuidedHelp } from './GuidedHelp'
 import { GuidedText } from './GuidedText'
 import { EndSession, type EndData } from './EndSession'
 import { MissingDoc } from './MissingDoc'
@@ -66,6 +67,7 @@ function Reader({ doc }: { doc: DocumentRecord }) {
   // Local copy so the bold style changes at once; saving it is asynchronous.
   const [mode, setMode] = useState<BoldMode>(settings.boldMode)
   const [ending, setEnding] = useState<{ data: EndData; canCancel: boolean } | null>(null)
+  const [showHelp, setShowHelp] = useState(false)
   const pomo = usePomodoro(settings)
   const narrator = useRef<Narrator | null>(null)
 
@@ -205,7 +207,17 @@ function Reader({ doc }: { doc: DocumentRecord }) {
           ← {t.back}
         </button>
         <h1>{doc.name}</h1>
+        <button
+          type="button"
+          className="icon-btn help-btn"
+          aria-label={t.help.open}
+          aria-expanded={showHelp}
+          onClick={() => setShowHelp((v) => !v)}
+        >
+          ?
+        </button>
       </header>
+      {showHelp && <GuidedHelp />}
 
       <PomodoroBar pomo={pomo} resettable />
 

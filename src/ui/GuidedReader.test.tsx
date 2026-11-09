@@ -172,6 +172,25 @@ describe('GuidedReader session', () => {
   })
 })
 
+describe('GuidedReader help', () => {
+  it('"?" opens and closes an explanation of the voice, the speed and the line mode', async () => {
+    await setup()
+    await ready()
+    const help = screen.getByRole('button', { name: 'Cómo funciona' })
+    expect(help).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('region', { name: 'Cómo funciona' })).not.toBeInTheDocument()
+    await userEvent.click(help)
+    expect(help).toHaveAttribute('aria-expanded', 'true')
+    const panel = screen.getByRole('region', { name: 'Cómo funciona' })
+    expect(panel).toHaveTextContent(/voz lee/i)
+    expect(panel).toHaveTextContent(/25 ppm/)
+    expect(panel).toHaveTextContent(/325 ppm/)
+    expect(panel).toHaveTextContent(/400 ppm/)
+    await userEvent.click(help)
+    expect(screen.queryByRole('region', { name: 'Cómo funciona' })).not.toBeInTheDocument()
+  })
+})
+
 describe('GuidedReader timer reset, stop result and speed', () => {
   it('shows the voice speed together with its approximate words per minute', async () => {
     await setup()

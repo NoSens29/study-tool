@@ -22,7 +22,7 @@ function Router() {
     case 'calendar':
       return <Calendar />
     case 'articles':
-      return <Articles />
+      return <Articles topic={screen.topic} />
     case 'settings':
       return <SettingsScreen />
   }

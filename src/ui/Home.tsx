@@ -24,7 +24,11 @@ export function Home() {
           <strong>🎧 {t.tools.guided}</strong>
           <span>{t.toolHints.guided}</span>
         </button>
-        <button type="button" className="card card-quiet" onClick={() => go({ name: 'articles' })}>
+        <button type="button" className="card card-quiet" onClick={() => go({ name: 'articles', topic: 'speed' })}>
+          <strong>🚀 {t.tools.speedArticles}</strong>
+          <span>{t.toolHints.speedArticles}</span>
+        </button>
+        <button type="button" className="card card-quiet" onClick={() => go({ name: 'articles', topic: 'adhd' })}>
           <strong>📚 {t.tools.articles}</strong>
           <span>{t.toolHints.articles}</span>
         </button>
