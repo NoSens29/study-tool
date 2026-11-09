@@ -40,60 +40,79 @@ describe('narrator', () => {
     expect(synth.current).toMatchObject({ rate: 1.5, voice, lang: 'es-AR' })
   })
 
-  it('follows word boundary events', () => {
-    const { synth, words, narrator } = setup('Hola mundo.')
+  it('marks one word every 60000/wpm ms from the moment speech starts (170 wpm at rate 1)', () => {
+    const { synth, words, narrator } = setup('Uno dos tres cuatro.')
     narrator.play(0)
     synth.start()
-    synth.boundary(0)
-    synth.boundary(5) // "mundo" starts at char 5
+    expect(words).toEqual([0])
+    vi.advanceTimersByTime(340)
+    expect(words).toEqual([0])
+    vi.advanceTimersByTime(20) // ≈353 ms
+    expect(words).toEqual([0, 1])
+    vi.advanceTimersByTime(700) // ≈1059 ms
+    expect(words).toEqual([0, 1, 2, 3])
+  })
+
+  it('the highlight follows the chosen wpm: twice the rate, twice as fast', () => {
+    const { synth, words, narrator } = setup('Uno dos tres cuatro.', 2)
+    narrator.play(0)
+    synth.start()
+    vi.advanceTimersByTime(177) // 60000 / 340 = 176.5 ms a word
     expect(words).toEqual([0, 1])
   })
 
-  it('moves the highlight by estimated timing from the moment speech starts, with no events needed', () => {
-    const { synth, words, narrator } = setup('Uno dos tres.')
+  it('ignores the voice\'s own word events: they are never used to place the highlight', () => {
+    const { synth, words, narrator } = setup('Uno dos tres cuatro cinco seis.')
     narrator.play(0)
     synth.start()
-    vi.advanceTimersByTime(100)
+    synth.boundary(13) // "cuatro"
     expect(words).toEqual([0])
-    vi.advanceTimersByTime(900)
+    vi.advanceTimersByTime(60000)
+    expect(words).toEqual([0, 1, 2, 3, 4, 5])
+  })
+
+  it('starts the clock by itself if the browser never reports that speech started', () => {
+    const { words, narrator } = setup('Uno dos tres.')
+    narrator.play(0)
+    vi.advanceTimersByTime(2000)
     expect(words).toEqual([0, 1, 2])
   })
 
-  it('a boundary event pins the highlight at once and the estimate never walks it backwards', () => {
-    const { synth, words, narrator } = setup('Uno dos tres cuatro cinco seis.')
+  it('does not run ahead into the next sentence: the last word waits for the voice to finish', () => {
+    const { synth, words, narrator } = setup('Uno dos. Tres cuatro.')
     narrator.play(0)
     synth.start()
-    synth.boundary(13) // "cuatro" starts at char 13, long before the estimate gets there
-    expect(words).toEqual([0, 3])
-    synth.boundary(4) // a late "dos" must not drag the highlight back
     vi.advanceTimersByTime(60000)
-    expect(words).toEqual([0, 3, 4, 5])
-  })
-
-  it('learns a faster voice from the events and speeds the highlight up', () => {
-    const { synth, words, narrator } = setup('Uno dos tres cuatro cinco seis.')
-    narrator.play(0)
-    synth.start()
-    vi.advanceTimersByTime(148) // half of the 296 ms estimated for "Uno"
-    synth.boundary(4) // "dos" is reached in half the estimated time
     expect(words).toEqual([0, 1])
-    vi.advanceTimersByTime(250)
-    expect(words).toEqual([0, 1]) // "tres" would be due ~296 ms after the boundary at the old pace
-    vi.advanceTimersByTime(100)
-    expect(words).toContain(2)
+    synth.end()
+    expect(words.at(-1)).toBe(2)
   })
 
-  it('keeps the learned pace for the next sentence', () => {
-    const { synth, words, narrator } = setup('Uno dos tres cuatro. Cinco seis siete ocho.')
+  it('speeds the voice up for the next sentence when it ran slower than the chosen wpm', () => {
+    const { synth, narrator } = setup('Uno dos tres. Cuatro cinco seis.')
     narrator.play(0)
     synth.start()
-    vi.advanceTimersByTime(148)
-    synth.boundary(4)
+    vi.advanceTimersByTime(2118) // 3 words should take 1059 ms: the voice took twice that
     synth.end()
-    const base = words.length // includes "Cinco", shown as the sentence begins
+    expect(synth.current?.rate).toBeCloseTo(Math.SQRT2, 1)
+  })
+
+  it('slows the voice down for the next sentence when it ran faster than the chosen wpm', () => {
+    const { synth, narrator } = setup('Uno dos tres. Cuatro cinco seis.')
+    narrator.play(0)
     synth.start()
-    vi.advanceTimersByTime(600) // "seis" (~265 ms) and "siete" (~530 ms) are due at the learned pace; only "seis" at the default
-    expect(words.slice(base)).toEqual([5, 6])
+    vi.advanceTimersByTime(530) // half of 1059 ms
+    synth.end()
+    expect(synth.current?.rate).toBeCloseTo(Math.SQRT1_2, 1)
+  })
+
+  it('does not calibrate from one- or two-word sentences, which are too noisy', () => {
+    const { synth, narrator } = setup('Sí. No. Tal vez. Quizás.')
+    narrator.play(0)
+    synth.start()
+    vi.advanceTimersByTime(3000)
+    synth.end()
+    expect(synth.current?.rate).toBe(1)
   })
 
   it('moves to the next sentence when one ends', () => {
@@ -147,7 +166,7 @@ describe('narrator', () => {
     const { synth, narrator } = setup('Hola mundo. Otra frase.')
     narrator.play(0)
     synth.start()
-    synth.boundary(5)
+    vi.advanceTimersByTime(400) // "mundo." is now marked
     narrator.setRate(2)
     expect(synth.current).toMatchObject({ text: 'mundo.', rate: 2 })
   })

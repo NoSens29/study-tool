@@ -63,11 +63,9 @@ describe('GuidedReader voice', () => {
     await userEvent.click(await ready())
     expect(synth.current?.text).toBe('Hola mundo.')
     expect(screen.getByText('Hola')).toHaveAttribute('aria-current', 'true')
-    act(() => {
-      synth.start()
-      synth.boundary(5)
-    })
-    expect(screen.getByText('mundo.')).toHaveAttribute('aria-current', 'true')
+    act(() => synth.start())
+    // 170 wpm → one word every ~353 ms, on the app's own clock rather than the voice's events
+    await waitFor(() => expect(screen.getByText('mundo.')).toHaveAttribute('aria-current', 'true'))
     expect(screen.getByText('Hola')).not.toHaveAttribute('aria-current')
   })
 

@@ -94,7 +94,7 @@ export const t = {
   help: {
     open: 'Cómo funciona',
     voiceTitle: 'La voz',
-    voice: 'La voz lee el texto frase por frase y el resaltado amarillo sigue la palabra que suena. Tocá una palabra para saltar ahí.',
+    voice: 'La voz lee el texto frase por frase y el resaltado amarillo marca una palabra cada vez al ritmo exacto de tus ppm; la voz se ajusta sola frase a frase para acompañarlo. Tocá una palabra para saltar ahí.',
     speedTitle: 'La velocidad',
     speed: (step: number) =>
       `Se mide en palabras por minuto (ppm). Usá los botones de ${step} ppm o escribí el número que quieras. Es una estimación (≈): cada voz es distinta.`,
