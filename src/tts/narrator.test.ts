@@ -49,25 +49,51 @@ describe('narrator', () => {
     expect(words).toEqual([0, 1])
   })
 
-  it('falls back to estimated timing when no boundary events arrive', () => {
+  it('moves the highlight by estimated timing from the moment speech starts, with no events needed', () => {
     const { synth, words, narrator } = setup('Uno dos tres.')
     narrator.play(0)
     synth.start()
-    vi.advanceTimersByTime(599)
+    vi.advanceTimersByTime(100)
     expect(words).toEqual([0])
-    vi.advanceTimersByTime(1) // fallback kicks in at 600 ms and catches up to the due word
-    expect(words.at(-1)).toBe(2)
+    vi.advanceTimersByTime(900)
+    expect(words).toEqual([0, 1, 2])
   })
 
-  it('stops estimating once real boundary events show up late', () => {
-    const { synth, words, narrator } = setup('Uno dos tres cuatro cinco seis siete ocho nueve.')
+  it('a boundary event pins the highlight at once and the estimate never walks it backwards', () => {
+    const { synth, words, narrator } = setup('Uno dos tres cuatro cinco seis.')
     narrator.play(0)
     synth.start()
-    vi.advanceTimersByTime(700)
-    synth.boundary(8) // "tres" starts at char 8
-    const before = words.length
+    synth.boundary(13) // "cuatro" starts at char 13, long before the estimate gets there
+    expect(words).toEqual([0, 3])
+    synth.boundary(4) // a late "dos" must not drag the highlight back
     vi.advanceTimersByTime(60000)
-    expect(words.slice(before - 1)).toEqual([2])
+    expect(words).toEqual([0, 3, 4, 5])
+  })
+
+  it('learns a faster voice from the events and speeds the highlight up', () => {
+    const { synth, words, narrator } = setup('Uno dos tres cuatro cinco seis.')
+    narrator.play(0)
+    synth.start()
+    vi.advanceTimersByTime(148) // half of the 296 ms estimated for "Uno"
+    synth.boundary(4) // "dos" is reached in half the estimated time
+    expect(words).toEqual([0, 1])
+    vi.advanceTimersByTime(250)
+    expect(words).toEqual([0, 1]) // "tres" would be due ~296 ms after the boundary at the old pace
+    vi.advanceTimersByTime(100)
+    expect(words).toContain(2)
+  })
+
+  it('keeps the learned pace for the next sentence', () => {
+    const { synth, words, narrator } = setup('Uno dos tres cuatro. Cinco seis siete ocho.')
+    narrator.play(0)
+    synth.start()
+    vi.advanceTimersByTime(148)
+    synth.boundary(4)
+    synth.end()
+    const base = words.length // includes "Cinco", shown as the sentence begins
+    synth.start()
+    vi.advanceTimersByTime(600) // "seis" (~265 ms) and "siete" (~530 ms) are due at the learned pace; only "seis" at the default
+    expect(words.slice(base)).toEqual([5, 6])
   })
 
   it('moves to the next sentence when one ends', () => {

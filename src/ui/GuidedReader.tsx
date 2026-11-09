@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { BoldMode, DocumentRecord, Settings } from '../domain/types'
 import { findKeywords } from '../text/keywords'
-import { normalizeWord, tokenize } from '../text/tokenize'
+import { tokenize } from '../text/tokenize'
 import { createNarrator, type Narrator } from '../tts/narrator'
 import { pickVoice, watchVoices } from '../tts/voices'
 import { useApp } from './AppContext'
+import { GuidedText } from './GuidedText'
 import { EndSession, type EndData } from './EndSession'
 import { MissingDoc } from './MissingDoc'
 import { PomodoroBar } from './PomodoroBar'
@@ -13,7 +14,6 @@ import { useDocument } from './useDocument'
 import { usePomodoro } from './usePomodoro'
 import { usePositionSaver } from './usePositionSaver'
 import { SpeedControl, VoicePicker } from './VoiceControls'
-import { Word } from './Word'
 
 const BOLD_MODES: Array<[BoldMode, string]> = [
   ['keywords', t.guided.keywords],
@@ -63,7 +63,6 @@ function Reader({ doc }: { doc: DocumentRecord }) {
   const [ending, setEnding] = useState<{ data: EndData; canCancel: boolean } | null>(null)
   const pomo = usePomodoro(settings)
   const narrator = useRef<Narrator | null>(null)
-  const text = useRef<HTMLParagraphElement>(null)
 
   const hasVoice = voice !== null
   const voiceRef = useRef(voice)
@@ -109,10 +108,6 @@ function Reader({ doc }: { doc: DocumentRecord }) {
       setPlaying(false)
     }
   }, [blocked])
-
-  useEffect(() => {
-    text.current?.querySelector('[aria-current="true"]')?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
-  }, [current])
 
   const savePosition = usePositionSaver(doc, current, reachedEnd)
 
@@ -207,19 +202,7 @@ function Reader({ doc }: { doc: DocumentRecord }) {
         )
       )}
 
-      <p className="guided-text" ref={text}>
-        {tokens.map((token) => (
-          <span key={token.index}>
-            <Word
-              token={token}
-              mode={mode}
-              isKey={keywords.has(normalizeWord(token.text))}
-              current={token.index === current}
-              onTap={onTap}
-            />{' '}
-          </span>
-        ))}
-      </p>
+      <GuidedText tokens={tokens} keywords={keywords} mode={mode} current={current} onTap={onTap} />
 
       <div className="sticky-controls">
         {voices !== null && voices.length > 0 && (

@@ -24,15 +24,18 @@ export interface NarratorOptions {
   clearTimer?: (id: unknown) => void
 }
 
-/** If no per-word event arrives this long after a sentence starts, estimate word timing instead. */
-const BOUNDARY_WAIT_MS = 600
 const BASE_WORDS_PER_MINUTE = 170
+/** Extra pause the voice leaves after a comma or similar, at rate 1. */
+const SOFT_PAUSE_MS = 180
+const MIN_PACE = 0.3
+const MAX_PACE = 3
 
 const letterCount = (w: string) => [...w].filter((c) => /\p{L}/u.test(c)).length
 
-/** Estimated time one word takes to be spoken at the given voice rate. */
+/** Estimated time one word (and the pause after it) takes to be spoken at the given voice rate. */
 function estimateMs(token: Token, rate: number): number {
-  return (60000 / (BASE_WORDS_PER_MINUTE * rate)) * (0.6 + (0.4 * letterCount(token.text)) / 5)
+  const word = (60000 / (BASE_WORDS_PER_MINUTE * rate)) * (0.6 + (0.4 * letterCount(token.text)) / 5)
+  return /[,;:]["')»”]?$/.test(token.text) ? word + SOFT_PAUSE_MS / rate : word
 }
 
 interface Group {
@@ -61,6 +64,8 @@ export function createNarrator(o: NarratorOptions): Narrator {
   let rate = o.rate
   let playing = false
   let lastWord = -1
+  /** How the real voice compares with the estimate (1 = as estimated); learned from word events. */
+  let pace = 1
   /** Bumped on every pause/stop/jump so late events from cancelled speech are ignored. */
   let generation = 0
   let timers: unknown[] = []
@@ -96,42 +101,51 @@ export function createNarrator(o: NarratorOptions): Narrator {
     u.lang = voice.lang
     u.rate = rate
 
-    let boundarySeen = false
-    let startedAt = 0
+    // Timing starts from an estimate, so the highlight moves with the voice even when the browser
+    // reports few (or late) word events. Every real event pins the highlight and corrects the pace.
+    const starts: number[] = []
+    let acc = 0
+    for (const t of slice) {
+      starts.push(acc)
+      acc += estimateMs(t, rate)
+    }
+    let shown = startIndex
+    let startedAt: number | null = null
 
-    const beginEstimating = () => {
-      if (boundarySeen || mine !== generation) return
+    const show = (index: number) => {
+      if (index <= shown || mine !== generation) return // never walk backwards inside a sentence
+      shown = index
+      emit(index)
+    }
+    const schedule = () => {
+      clearTimers()
+      if (startedAt === null) return
       const elapsed = now() - startedAt
-      const starts: number[] = []
-      let acc = 0
-      for (const t of slice) {
-        starts.push(acc)
-        acc += estimateMs(t, rate)
-      }
-      let due = 0
-      starts.forEach((s, k) => {
-        if (s <= elapsed) due = k
-      })
-      emit(startIndex + due)
-      for (let k = due + 1; k < slice.length; k++) {
-        timers.push(setTimer(() => emit(startIndex + k), starts[k] - elapsed))
+      for (let k = shown - startIndex + 1; k < slice.length; k++) {
+        const due = starts[k] * pace - elapsed
+        if (due <= 0) show(startIndex + k)
+        else timers.push(setTimer(() => show(startIndex + k), due))
       }
     }
 
     u.onstart = () => {
       if (mine !== generation) return
       startedAt = now()
-      timers.push(setTimer(beginEstimating, BOUNDARY_WAIT_MS))
+      schedule()
     }
     u.onboundary = (e) => {
       if (mine !== generation || (e.name && e.name !== 'word')) return
-      boundarySeen = true
-      clearTimers()
+      if (startedAt === null) startedAt = now()
       let k = 0
       charStarts.forEach((c, i) => {
         if (c <= e.charIndex) k = i
       })
-      emit(startIndex + k)
+      if (k >= 1 && starts[k] > 0) {
+        const observed = (now() - startedAt) / starts[k]
+        pace = Math.min(MAX_PACE, Math.max(MIN_PACE, (pace + observed) / 2))
+      }
+      show(startIndex + k)
+      schedule()
     }
     u.onend = () => {
       if (mine !== generation) return

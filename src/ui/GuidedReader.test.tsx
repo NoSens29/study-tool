@@ -313,3 +313,30 @@ describe('GuidedReader leaving and failures', () => {
     expect(screen.getByRole('button', { name: 'Reproducir' })).toBeInTheDocument()
   })
 })
+
+describe('GuidedReader following the voice on screen', () => {
+  const rect = (top: number) => ({ top, bottom: top + 30, left: 0, right: 0, width: 0, height: 30, x: 0, y: top, toJSON: () => ({}) })
+
+  it('scrolls only when the spoken word leaves the comfortable area', async () => {
+    const scroll = vi.fn()
+    Element.prototype.scrollIntoView = scroll
+    let top = window.innerHeight * 0.3
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(() => rect(top) as DOMRect)
+    const { synth } = await setup()
+    await userEvent.click(await ready())
+    scroll.mockClear()
+    act(() => {
+      synth.start()
+      synth.boundary(5) // "mundo", still well inside the screen
+    })
+    expect(scroll).not.toHaveBeenCalled()
+    top = window.innerHeight * 0.9 // now hidden behind the controls
+    act(() => synth.boundary(0, synth.current)) // no-op repeat, same word
+    act(() => {
+      synth.end()
+      synth.start()
+    })
+    expect(scroll).toHaveBeenCalled()
+    vi.restoreAllMocks()
+  })
+})
