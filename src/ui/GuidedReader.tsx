@@ -12,7 +12,7 @@ import { t } from './strings'
 import { useDocument } from './useDocument'
 import { usePomodoro } from './usePomodoro'
 import { usePositionSaver } from './usePositionSaver'
-import { VoiceControls } from './VoiceControls'
+import { SpeedControl, VoicePicker } from './VoiceControls'
 import { Word } from './Word'
 
 const BOLD_MODES: Array<[BoldMode, string]> = [
@@ -203,13 +203,7 @@ function Reader({ doc }: { doc: DocumentRecord }) {
         </p>
       ) : (
         voices && (
-          <VoiceControls
-            voices={voices}
-            voice={voice}
-            rate={settings.voiceRate}
-            onVoice={(v) => void saveSetting({ voiceURI: v.voiceURI })}
-            onRate={(r) => void saveSetting({ voiceRate: r })}
-          />
+          <VoicePicker voices={voices} voice={voice} onVoice={(v) => void saveSetting({ voiceURI: v.voiceURI })} />
         )
       )}
 
@@ -227,13 +221,18 @@ function Reader({ doc }: { doc: DocumentRecord }) {
         ))}
       </p>
 
-      <div className="reader-controls sticky-controls">
-        <button type="button" className="btn btn-primary" disabled={blocked || !hasVoice} onClick={togglePlay}>
-          {playing ? t.reader.pause : t.reader.play}
-        </button>
-        <button type="button" className="btn" disabled={ending !== null} onClick={() => beginEnding(true, false)}>
-          <span aria-hidden="true">⏹</span> {t.guided.stop}
-        </button>
+      <div className="sticky-controls">
+        {voices !== null && voices.length > 0 && (
+          <SpeedControl rate={settings.voiceRate} onRate={(r) => void saveSetting({ voiceRate: r })} />
+        )}
+        <div className="reader-controls">
+          <button type="button" className="btn btn-primary" disabled={blocked || !hasVoice} onClick={togglePlay}>
+            {playing ? t.reader.pause : t.reader.play}
+          </button>
+          <button type="button" className="btn" disabled={ending !== null} onClick={() => beginEnding(true, false)}>
+            <span aria-hidden="true">⏹</span> {t.guided.stop}
+          </button>
+        </div>
       </div>
 
       {ending && (

@@ -115,10 +115,10 @@ button, textarea { font: inherit; color: inherit; }
 .voice-controls { display: flex; flex-direction: column; gap: 8px; }
 .voice-controls label { display: flex; flex-direction: column; gap: 2px; font-size: .9rem; }
 .voice-controls select { padding: 8px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: inherit; font: inherit; }
-.guided-text { font-size: 1.2rem; line-height: 2.1; margin: 8px 0 80px; }
+.guided-text { font-size: 1.2rem; line-height: 2.1; margin: 8px 0 24px; }
 .word { padding: 2px 3px; border-radius: 5px; cursor: pointer; }
 .word[aria-current='true'] { background: var(--highlight); color: #000; }
-.sticky-controls { position: sticky; bottom: 0; padding: 10px 0; background: var(--bg); }
+.sticky-controls { position: sticky; bottom: 0; z-index: 5; padding: 10px 0; background: var(--bg); display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--border); }
 
 .level-header { display: flex; align-items: center; gap: 10px; }
 .level-line { flex: 1; font-weight: 600; font-size: 1.1rem; }

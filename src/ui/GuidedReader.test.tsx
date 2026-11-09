@@ -179,6 +179,16 @@ describe('GuidedReader timer reset, stop result and speed', () => {
     expect(screen.queryByRole('slider')).not.toBeInTheDocument()
   })
 
+  it('keeps the speed controls in the sticky bar so they never leave the screen', async () => {
+    await setup()
+    await ready()
+    const sticky = document.querySelector('.sticky-controls') as HTMLElement
+    expect(sticky.contains(screen.getByRole('spinbutton', { name: /Palabras por minuto/ }))).toBe(true)
+    expect(sticky.contains(screen.getByRole('button', { name: '+ 25 ppm' }))).toBe(true)
+    expect(sticky.contains(screen.getByRole('button', { name: '− 25 ppm' }))).toBe(true)
+    expect(sticky.contains(screen.getByRole('combobox', { name: 'Voz' }))).toBe(false)
+  })
+
   it('"+ 25 ppm" and "− 25 ppm" step the speed and the box follows', async () => {
     const { repo } = await setup()
     await ready()

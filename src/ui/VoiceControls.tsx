@@ -12,16 +12,9 @@ interface Props {
 
 const isSpanish = (v: SpeechSynthesisVoice) => /^es([-_]|$)/i.test(v.lang)
 
-export function VoiceControls({ voices, voice, rate, onVoice, onRate }: Props) {
-  // Local copies so the box follows the user even though saving is asynchronous.
-  const [wpm, setWpm] = useState(() => voiceWpm(rate))
-  const [text, setText] = useState(() => String(voiceWpm(rate)))
-  const commit = (next: number, resetText = true) => {
-    const clamped = clampVoiceWpm(next)
-    setWpm(clamped)
-    if (resetText) setText(String(clamped))
-    if (clamped !== wpm) onRate(wpmToRate(clamped))
-  }
+type PickerProps = Pick<Props, 'voices' | 'voice' | 'onVoice'>
+
+export function VoicePicker({ voices, voice, onVoice }: PickerProps) {
   const ordered = [...voices.filter(isSpanish), ...voices.filter((v) => !isSpanish(v))]
   return (
     <div className="voice-controls">
@@ -41,6 +34,21 @@ export function VoiceControls({ voices, voice, rate, onVoice, onRate }: Props) {
           ))}
         </select>
       </label>
+    </div>
+  )
+}
+
+export function SpeedControl({ rate, onRate }: Pick<Props, 'rate' | 'onRate'>) {
+  // Local copies so the box follows the user even though saving is asynchronous.
+  const [wpm, setWpm] = useState(() => voiceWpm(rate))
+  const [text, setText] = useState(() => String(voiceWpm(rate)))
+  const commit = (next: number, resetText = true) => {
+    const clamped = clampVoiceWpm(next)
+    setWpm(clamped)
+    if (resetText) setText(String(clamped))
+    if (clamped !== wpm) onRate(wpmToRate(clamped))
+  }
+  return (
       <div className="wpm-control">
         <span id="voice-wpm-label">{t.guided.voiceWpm}</span>
         <div className="wpm-row">
@@ -66,6 +74,5 @@ export function VoiceControls({ voices, voice, rate, onVoice, onRate }: Props) {
           </button>
         </div>
       </div>
-    </div>
   )
 }
