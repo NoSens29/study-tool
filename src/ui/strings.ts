@@ -83,6 +83,8 @@ export const t = {
   },
   settingsScreen: {
     title: 'Ajustes',
+    theme: 'Tema',
+    themes: { auto: 'Automático', light: 'Claro', dark: 'Oscuro' },
     pomodoro: 'Pomodoro',
     studyMinutes: 'Minutos de estudio (5–60)',
     breakMinutes: 'Minutos de descanso (1–30)',

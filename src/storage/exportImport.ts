@@ -1,4 +1,4 @@
-import type { BoldMode, MemoryAnswer, SessionRecord, Settings, Stats, Tool, UserId } from '../domain/types'
+import type { BoldMode, MemoryAnswer, SessionRecord, Settings, Stats, Theme, Tool, UserId } from '../domain/types'
 import { localDate } from '../progress/dates'
 import type { Repo } from './repo'
 
@@ -23,6 +23,7 @@ const bad = (): never => {
 const TOOLS: Tool[] = ['speed', 'guided']
 const MEMORY: MemoryAnswer[] = ['good', 'regular', 'bad']
 const BOLD: BoldMode[] = ['keywords', 'bionic', 'off']
+const THEMES: Theme[] = ['auto', 'light', 'dark']
 
 type Obj = Record<string, unknown>
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -56,6 +57,7 @@ function parseSettings(v: unknown): Settings {
     boldMode: oneOf(v.boldMode, BOLD),
     studyMinutes: num(v.studyMinutes),
     breakMinutes: num(v.breakMinutes),
+    theme: v.theme === undefined ? 'auto' : oneOf(v.theme, THEMES),
   }
 }
 

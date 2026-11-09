@@ -114,3 +114,18 @@ describe('older exports', () => {
     expect(await dst.getStats()).toMatchObject({ maxStreak: 3, currentVoiceRate: 1, bestVoiceRate: 0 })
   })
 })
+
+describe('theme in backups', () => {
+  it('keeps the theme and defaults it for older snapshots', async () => {
+    const src = freshRepo()
+    await src.saveSettings({ ...DEFAULT_SETTINGS('local'), theme: 'dark' })
+    const snap = JSON.parse(JSON.stringify(await exportProgress(src, new Date())))
+    const a = freshRepo()
+    await importProgress(a, JSON.stringify(snap))
+    expect((await a.getSettings()).theme).toBe('dark')
+    delete snap.settings.theme
+    const b = freshRepo()
+    await importProgress(b, JSON.stringify(snap))
+    expect((await b.getSettings()).theme).toBe('auto')
+  })
+})

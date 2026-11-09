@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
-import type { Settings } from '../domain/types'
+import type { Settings, Theme } from '../domain/types'
 import { exportProgress, importProgress, parseSnapshot, snapshotFileName } from '../storage/exportImport'
 import { readFile } from '../text/loadFile'
 import { useApp } from './AppContext'
 import { t } from './strings'
 
+const THEMES: Theme[] = ['auto', 'light', 'dark']
 const STUDY_RANGE: [number, number] = [5, 60]
 const BREAK_RANGE: [number, number] = [1, 30]
 const within = (n: number, [min, max]: [number, number]) => Number.isInteger(n) && n >= min && n <= max
@@ -81,6 +82,24 @@ export function SettingsScreen() {
         </button>
         <h1>{t.settingsScreen.title}</h1>
       </header>
+
+      <section className="settings-section">
+        <h2 id="theme-title">{t.settingsScreen.theme}</h2>
+        <div role="radiogroup" aria-labelledby="theme-title" className="segmented">
+          {THEMES.map((th) => (
+            <label key={th} className={settings.theme === th ? 'on' : ''}>
+              <input
+                type="radio"
+                name="theme"
+                className="visually-hidden"
+                checked={settings.theme === th}
+                onChange={() => void save({ theme: th })}
+              />
+              {t.settingsScreen.themes[th]}
+            </label>
+          ))}
+        </div>
+      </section>
 
       <section className="settings-section">
         <h2>{t.settingsScreen.pomodoro}</h2>

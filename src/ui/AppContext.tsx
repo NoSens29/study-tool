@@ -69,6 +69,13 @@ export function AppProvider({
     return () => document.removeEventListener('visibilitychange', onVisible)
   }, [refresh])
 
+  // 'auto' leaves the attribute off so the system preference (prefers-color-scheme) decides.
+  const theme = data?.settings.theme
+  useEffect(() => {
+    if (!theme || theme === 'auto') document.documentElement.removeAttribute('data-theme')
+    else document.documentElement.setAttribute('data-theme', theme)
+  }, [theme])
+
   if (!data) return <p className="loading">{t.loading}</p>
   return <Ctx.Provider value={{ repo, ...data, screen, go, refresh }}>{children}</Ctx.Provider>
 }

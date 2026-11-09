@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_STATS, type SessionRecord } from '../domain/types'
@@ -27,6 +27,34 @@ const readBlob = (b: Blob) =>
     r.onload = () => resolve(String(r.result))
     r.readAsText(b)
   })
+
+describe('SettingsScreen theme', () => {
+  afterEach(() => document.documentElement.removeAttribute('data-theme'))
+
+  it('offers auto, light and dark; picking one applies it now and saves it', async () => {
+    const repo = renderWithApp(<SettingsScreen />)
+    const group = await screen.findByRole('radiogroup', { name: 'Tema' })
+    expect(within(group).getByRole('radio', { name: 'Automático' })).toBeChecked()
+    expect(document.documentElement).not.toHaveAttribute('data-theme')
+
+    await userEvent.click(within(group).getByRole('radio', { name: 'Oscuro' }))
+    await waitFor(() => expect(document.documentElement).toHaveAttribute('data-theme', 'dark'))
+    expect((await repo.getSettings()).theme).toBe('dark')
+
+    await userEvent.click(within(group).getByRole('radio', { name: 'Claro' }))
+    await waitFor(() => expect(document.documentElement).toHaveAttribute('data-theme', 'light'))
+
+    await userEvent.click(within(group).getByRole('radio', { name: 'Automático' }))
+    await waitFor(() => expect(document.documentElement).not.toHaveAttribute('data-theme'))
+  })
+
+  it('applies the saved theme on startup', async () => {
+    const repo = freshRepo()
+    await repo.saveSettings({ ...(await repo.getSettings()), theme: 'dark' })
+    renderWithApp(<SettingsScreen />, repo)
+    await waitFor(() => expect(document.documentElement).toHaveAttribute('data-theme', 'dark'))
+  })
+})
 
 describe('SettingsScreen pomodoro', () => {
   it('shows the current minutes and saves valid changes only', async () => {

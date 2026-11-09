@@ -2,6 +2,7 @@ export type UserId = string
 export type Tool = 'speed' | 'guided'
 export type MemoryAnswer = 'good' | 'regular' | 'bad'
 export type BoldMode = 'keywords' | 'bionic' | 'off'
+export type Theme = 'auto' | 'light' | 'dark'
 export type DocKind = 'pdf' | 'txt' | 'md' | 'paste'
 
 export interface Token {
@@ -61,6 +62,7 @@ export interface Settings {
   boldMode: BoldMode
   studyMinutes: number
   breakMinutes: number
+  theme: Theme
 }
 
 export const LOCAL_USER: UserId = 'local'
@@ -82,4 +84,5 @@ export const DEFAULT_SETTINGS = (userId: UserId): Settings => ({
   boldMode: 'keywords',
   studyMinutes: 20,
   breakMinutes: 5,
+  theme: 'auto',
 })
