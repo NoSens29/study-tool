@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { BoldMode, DocumentRecord, Settings } from '../domain/types'
 import { findKeywords } from '../text/keywords'
+import { pacerMode } from '../reader/pacer'
+import { voiceWpm } from '../tts/rate'
 import { tokenize } from '../text/tokenize'
 import { createNarrator, type Narrator } from '../tts/narrator'
 import { pickVoice, watchVoices } from '../tts/voices'
@@ -11,6 +13,7 @@ import { MissingDoc } from './MissingDoc'
 import { PomodoroBar } from './PomodoroBar'
 import { t } from './strings'
 import { useDocument } from './useDocument'
+import { usePacer } from './usePacer'
 import { usePomodoro } from './usePomodoro'
 import { usePositionSaver } from './usePositionSaver'
 import { SpeedControl, VoicePicker } from './VoiceControls'
@@ -57,12 +60,19 @@ function Reader({ doc }: { doc: DocumentRecord }) {
   const [current, setCurrent] = useState(doc.position < tokens.length ? doc.position : 0)
   const currentRef = useRef(current)
   const [playing, setPlaying] = useState(false)
+  const playingRef = useRef(false)
+  playingRef.current = playing
   const [reachedEnd, setReachedEnd] = useState(false)
   // Local copy so the bold style changes at once; saving it is asynchronous.
   const [mode, setMode] = useState<BoldMode>(settings.boldMode)
   const [ending, setEnding] = useState<{ data: EndData; canCancel: boolean } | null>(null)
   const pomo = usePomodoro(settings)
   const narrator = useRef<Narrator | null>(null)
+
+  // Fast reading (325 wpm and up) switches the voice off and highlights whole lines instead.
+  const wpm = voiceWpm(settings.voiceRate)
+  const pacer = pacerMode(wpm)
+  const silent = pacer !== 'voice'
 
   const hasVoice = voice !== null
   const voiceRef = useRef(voice)
@@ -97,8 +107,30 @@ function Reader({ doc }: { doc: DocumentRecord }) {
     if (voice) narrator.current?.setVoice(voice)
   }, [voice])
   useEffect(() => {
+    if (silent) narrator.current?.pause() // the pacer takes over; never speak at these speeds
     narrator.current?.setRate(settings.voiceRate)
-  }, [settings.voiceRate])
+  }, [settings.voiceRate, silent])
+  // Back below the threshold while playing: the voice resumes from the word the pacer reached.
+  const wasSilent = useRef(silent)
+  useEffect(() => {
+    if (wasSilent.current && !silent && playingRef.current) narrator.current?.play(currentRef.current)
+    wasSilent.current = silent
+  }, [silent])
+
+  usePacer({
+    active: playing && silent,
+    wpm,
+    total: tokens.length,
+    startRef: currentRef,
+    onWord: (i) => {
+      currentRef.current = i
+      setCurrent(i)
+    },
+    onEnd: () => {
+      setPlaying(false)
+      setReachedEnd(true)
+    },
+  })
 
   // The voice stops during breaks, the break/combo choice, and the end question.
   const blocked = pomo.state.phase !== 'study' || ending !== null
@@ -141,6 +173,8 @@ function Reader({ doc }: { doc: DocumentRecord }) {
     if (playing) {
       narrator.current?.pause()
       setPlaying(false)
+    } else if (silent) {
+      setPlaying(true)
     } else if (narrator.current) {
       narrator.current.play(currentRef.current)
       setPlaying(true)
@@ -149,14 +183,14 @@ function Reader({ doc }: { doc: DocumentRecord }) {
 
   const onTap = useCallback(
     (index: number) => {
-      if (playing) {
+      if (playing && !silent) {
         narrator.current?.jumpTo(index)
       } else {
         currentRef.current = index
         setCurrent(index)
       }
     },
-    [playing],
+    [playing, silent],
   )
 
   async function saveSetting(patch: Partial<Settings>) {
@@ -202,14 +236,21 @@ function Reader({ doc }: { doc: DocumentRecord }) {
         )
       )}
 
-      <GuidedText tokens={tokens} keywords={keywords} mode={mode} current={current} onTap={onTap} />
+      <GuidedText
+        tokens={tokens}
+        keywords={keywords}
+        mode={mode}
+        current={current}
+        lines={pacer === 'line' ? 1 : pacer === 'lines2' ? 2 : 0}
+        onTap={onTap}
+      />
 
       <div className="sticky-controls">
-        {voices !== null && voices.length > 0 && (
+        {voices !== null && (
           <SpeedControl rate={settings.voiceRate} onRate={(r) => void saveSetting({ voiceRate: r })} />
         )}
         <div className="reader-controls">
-          <button type="button" className="btn btn-primary" disabled={blocked || !hasVoice} onClick={togglePlay}>
+          <button type="button" className="btn btn-primary" disabled={blocked || (!hasVoice && !silent)} onClick={togglePlay}>
             {playing ? t.reader.pause : t.reader.play}
           </button>
           <button type="button" className="btn" disabled={ending !== null} onClick={() => beginEnding(true, false)}>

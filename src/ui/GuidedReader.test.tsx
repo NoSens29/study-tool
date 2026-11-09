@@ -16,7 +16,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-async function setup(opts: { voices?: SpeechSynthesisVoice[]; position?: number } = {}) {
+async function setup(opts: { voices?: SpeechSynthesisVoice[]; position?: number; wpm?: number } = {}) {
   const synth = new FakeSynth()
   synth.voices = opts.voices ?? [esAR]
   vi.stubGlobal('speechSynthesis', synth)
@@ -25,6 +25,7 @@ async function setup(opts: { voices?: SpeechSynthesisVoice[]; position?: number 
     id: 'd1', userId: 'local', name: 'apunte.txt', kind: 'txt', text: TEXT, emphasized: [],
     position: opts.position ?? 0, addedAt: '2026-01-01T00:00:00.000Z', lastOpenedAt: '2026-01-01T00:00:00.000Z',
   })
+  if (opts.wpm) await repo.saveSettings({ ...(await repo.getSettings()), voiceRate: opts.wpm / 170 })
   renderWithApp(<GuidedReader docId="d1" />, repo, { name: 'guided', docId: 'd1' })
   return { repo, synth }
 }
@@ -338,5 +339,91 @@ describe('GuidedReader following the voice on screen', () => {
     })
     expect(scroll).toHaveBeenCalled()
     vi.restoreAllMocks()
+  })
+})
+
+describe('GuidedReader silent line pacer', () => {
+  // jsdom has no layout, so give each word a line: 12 words in 5 lines.
+  const LINES = [0, 0, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4]
+  const lit = () => [...document.querySelectorAll('.word.line-hl')].map((el) => el.textContent)
+  beforeEach(() => {
+    Object.defineProperty(HTMLElement.prototype, 'offsetTop', {
+      configurable: true,
+      get(this: HTMLElement) {
+        return LINES[[...document.querySelectorAll('.word')].indexOf(this)] * 40
+      },
+    })
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] })
+  })
+  afterEach(() => {
+    delete (HTMLElement.prototype as unknown as Record<string, unknown>).offsetTop
+  })
+  const run = (ms: number) => act(async () => void vi.advanceTimersByTime(ms))
+  const user = () => userEvent.setup({ delay: null, advanceTimers: vi.advanceTimersByTime })
+
+  it('below 325 wpm it speaks and highlights a single word, no lines', async () => {
+    const { synth } = await setup({ wpm: 320 })
+    await user().click(await ready())
+    expect(synth.spoken).toHaveLength(1)
+    expect(lit()).toEqual([])
+  })
+
+  it('at 325 wpm the voice stays off and the whole current line is highlighted', async () => {
+    const { synth } = await setup({ wpm: 325 })
+    await user().click(await ready())
+    expect(synth.spoken).toHaveLength(0)
+    expect(screen.getByRole('button', { name: 'Pausar' })).toBeInTheDocument()
+    expect(lit()).toEqual(['Hola', 'mundo.'])
+    await run(400) // 60000/325 = 185 ms a word: "Otra" is the 3rd word
+    expect(lit()).toEqual(['Otra', 'frase.'])
+    expect(synth.spoken).toHaveLength(0)
+  })
+
+  it('at 400 wpm two lines are highlighted and the window slides a line at a time', async () => {
+    await setup({ wpm: 400 })
+    await user().click(await ready())
+    expect(lit()).toEqual(['Hola', 'mundo.', 'Otra', 'frase.'])
+    await run(350) // 150 ms a word → word 2 ("Otra") is now current: lines 1 and 2
+    expect(lit()).toEqual(['Otra', 'frase.', 'El', 'sistema', 'procesa'])
+  })
+
+  it('works without any voice installed', async () => {
+    await setup({ voices: [], wpm: 500 })
+    await screen.findByRole('spinbutton', { name: /Palabras por minuto/ }, { timeout: 3000 })
+    await user().click(screen.getByRole('button', { name: 'Reproducir' }))
+    await run(300) // 120 ms a word at 500 wpm
+    expect(screen.getByText('Otra')).toHaveAttribute('aria-current', 'true')
+  })
+
+  it('pause stops the pacer where it is', async () => {
+    await setup({ wpm: 400 })
+    await user().click(await ready())
+    await run(300)
+    await user().click(screen.getByRole('button', { name: 'Pausar' }))
+    const at = lit()
+    await run(5000)
+    expect(lit()).toEqual(at)
+  })
+
+  it('crossing 325 while playing silences the voice and the pacer takes over from the same word', async () => {
+    const { synth } = await setup({ wpm: 300 })
+    await user().click(await ready())
+    const cancels = synth.cancelCount
+    const box = screen.getByRole('spinbutton', { name: /Palabras por minuto/ })
+    await user().clear(box)
+    await user().type(box, '400')
+    await act(async () => void (await new Promise((r) => setTimeout(r, 200)))) // let the saved speed come back (waitFor can't poll with a faked setInterval)
+    expect(synth.cancelCount).toBeGreaterThan(cancels)
+    const spoken = synth.spoken.length
+    await run(2000)
+    expect(synth.spoken).toHaveLength(spoken)
+    expect(lit().length).toBeGreaterThan(0)
+  })
+
+  it('reaching the end of the text asks the memory question', async () => {
+    await setup({ wpm: 1000 })
+    await user().click(await ready())
+    await run(2000)
+    expect(await screen.findByRole('dialog', { name: '¿Cuánto recordás?' })).toBeInTheDocument()
   })
 })
